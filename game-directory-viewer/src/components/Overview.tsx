@@ -103,7 +103,7 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
                     {displayItems.map((item, idx) => (
                         <button
                             key={idx}
-                            onClick={() => onNavigate(`${viewId}-${item.label.toLowerCase().replace(/\s+/g, '-')}`)}
+                            onClick={() => onNavigate(viewId)}
                             className={`w-full flex items-center justify-between p-4 rounded-lg transition-all group ${
                                 theme === 'dark'
                                     ? 'bg-slate-700/20 hover:bg-slate-700/40'
