@@ -1,0 +1,43 @@
+{
+  "scan_info": {
+    "root": "Not yet scanned",
+    "scan_time": "2025-01-01T00:00:00.000Z",
+    "stats": {
+      "publishers": 0,
+      "games": 0,
+      "total_pdfs": 0,
+      "total_images": 0,
+      "total_archives": 0,
+      "total_vtt_files": 0,
+      "duplicate_groups": 0,
+      "redundant_archives": 0
+    }
+  },
+  "game_library": {},
+  "discovery": {
+    "by_genre": {},
+    "by_mood": {},
+    "by_page_count": {
+      "quick": [],
+      "medium": [],
+      "long": []
+    },
+    "battle_ready": [],
+    "vtt_ready": [],
+    "complete_systems": [],
+    "forgotten_gems": []
+  },
+  "organizational_tasks": {
+    "duplicates": {
+      "pdf_duplicates": [],
+      "total_wasted_space": "0B"
+    },
+    "redundant_archives": [],
+    "extracted_vs_archived": {
+      "note": "Files exist both as archives and extracted",
+      "archives_section": [],
+      "extracted_section": []
+    }
+  }
+}
+

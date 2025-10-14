@@ -1,0 +1,24 @@
+{
+  "name": "crawler",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "scan": "node index.js --root \"/Users/suzanne2022/Documents/Personal/Gaming\" --out ../game-directory-viewer/src/catalog_pdfs_and_assets.json",
+    "game-scan": "node game-discovery-crawler.js --root \"/Users/suzanne2022/Documents/Personal/Gaming\" --out ../game-directory-viewer/src/game-catalog.json",
+    "game-scan:verbose": "node game-discovery-crawler.js --root \"/Users/suzanne2022/Documents/Personal/Gaming\" --out ../game-directory-viewer/src/game-catalog.json --verbose"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "chalk": "^5.6.2",
+    "klaw": "^4.1.0",
+    "minimist": "^1.2.8",
+    "pdf-parse": "^2.2.16",
+    "string-similarity": "^4.0.4"
+  }
+}
