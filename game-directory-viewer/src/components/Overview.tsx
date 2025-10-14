@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { GameCatalog, FlatGame } from '../types';
 import { useTheme } from '../hooks/useTheme.ts';
 
@@ -81,48 +82,68 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
         items: Array<{ label: string; count: number }>;
         icon: string;
         viewId: string;
-    }) => (
-        <div className={`rounded-xl p-8 border ${
-            theme === 'dark' 
-                ? 'bg-slate-800/40 border-slate-700/50' 
-                : 'bg-white border-slate-200'
-        }`}>
-            <div className="flex items-center gap-3 mb-6">
-                <span className="text-2xl opacity-70">{icon}</span>
-                <h3 className={`text-xl font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                    {title}
-                </h3>
+    }) => {
+        const [showAll, setShowAll] = useState(false);
+        const displayItems = showAll ? items : items.slice(0, 5);
+        const hasMore = items.length > 5;
+
+        return (
+            <div className={`rounded-xl p-8 border ${
+                theme === 'dark' 
+                    ? 'bg-slate-800/40 border-slate-700/50' 
+                    : 'bg-white border-slate-200'
+            }`}>
+                <div className="flex items-center gap-3 mb-6">
+                    <span className="text-2xl opacity-70">{icon}</span>
+                    <h3 className={`text-xl font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                        {title}
+                    </h3>
+                </div>
+                <div className="space-y-3">
+                    {displayItems.map((item, idx) => (
+                        <button
+                            key={idx}
+                            onClick={() => onNavigate(`${viewId}-${item.label.toLowerCase().replace(/\s+/g, '-')}`)}
+                            className={`w-full flex items-center justify-between p-4 rounded-lg transition-all group ${
+                                theme === 'dark'
+                                    ? 'bg-slate-700/20 hover:bg-slate-700/40'
+                                    : 'bg-slate-50 hover:bg-slate-100'
+                            }`}
+                        >
+                            <span className={`text-sm font-medium ${
+                                theme === 'dark' 
+                                    ? 'text-slate-300 group-hover:text-white' 
+                                    : 'text-slate-700 group-hover:text-slate-900'
+                            }`}>
+                                {item.label}
+                            </span>
+                            <span className={`text-sm font-semibold ${
+                                theme === 'dark'
+                                    ? 'text-slate-500 group-hover:text-slate-300'
+                                    : 'text-slate-500 group-hover:text-slate-700'
+                            }`}>
+                                {item.count}
+                            </span>
+                        </button>
+                    ))}
+                    {hasMore && (
+                        <button
+                            onClick={() => setShowAll(!showAll)}
+                            className={`w-full flex items-center justify-center p-4 rounded-lg transition-all ${
+                                theme === 'dark'
+                                    ? 'bg-slate-700/30 hover:bg-slate-700/50 text-slate-300'
+                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                            }`}
+                        >
+                            <span className="font-medium">
+                                {showAll ? 'Show Less' : `Show All ${items.length} ${title.toLowerCase()}`}
+                            </span>
+                        </button>
+                    )}
+                </div>
             </div>
-            <div className="space-y-3">
-                {items.slice(0, 5).map((item, idx) => (
-                    <button
-                        key={idx}
-                        onClick={() => onNavigate(viewId)}
-                        className={`w-full flex items-center justify-between p-4 rounded-lg transition-all group ${
-                            theme === 'dark'
-                                ? 'bg-slate-700/20 hover:bg-slate-700/40'
-                                : 'bg-slate-50 hover:bg-slate-100'
-                        }`}
-                    >
-                        <span className={`text-sm font-medium ${
-                            theme === 'dark' 
-                                ? 'text-slate-300 group-hover:text-white' 
-                                : 'text-slate-700 group-hover:text-slate-900'
-                        }`}>
-                            {item.label}
-                        </span>
-                        <span className={`text-sm font-semibold ${
-                            theme === 'dark'
-                                ? 'text-slate-500 group-hover:text-slate-300'
-                                : 'text-slate-500 group-hover:text-slate-700'
-                        }`}>
-                            {item.count}
-                        </span>
-                    </button>
-                ))}
-            </div>
-        </div>
-    );
+        );
+    };
 
     // Prepare top genres
     const topGenres = Object.entries(discovery.by_genre)

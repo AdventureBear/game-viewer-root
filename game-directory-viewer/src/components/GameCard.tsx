@@ -4,9 +4,10 @@ import { useTheme } from '../hooks/useTheme.ts';
 interface GameCardProps {
     game: FlatGame;
     onClick?: () => void;
+    showPreviewText?: boolean;
 }
 
-export function GameCard({ game, onClick }: GameCardProps) {
+export function GameCard({ game, onClick, showPreviewText = true }: GameCardProps) {
     const { theme } = useTheme();
     
     return (
@@ -60,7 +61,7 @@ export function GameCard({ game, onClick }: GameCardProps) {
             )}
 
             {/* PDF Preview Text */}
-            {game.pdfs.length > 0 && (
+            {showPreviewText && game.pdfs.length > 0 && (
                 <div className={`mb-4 p-3 rounded-lg text-sm ${
                     theme === 'dark' 
                         ? 'bg-slate-700/30 text-slate-300' 

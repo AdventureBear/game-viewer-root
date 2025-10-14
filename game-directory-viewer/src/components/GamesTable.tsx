@@ -3,6 +3,7 @@ import type { FlatGame } from '../types';
 import { useTheme } from '../hooks/useTheme.ts';
 import { ViewToggle } from './ViewToggle.tsx';
 import { GameCard } from './GameCard.tsx';
+import { GameDetailModal } from './GameDetailModal.tsx';
 
 interface GamesTableProps {
     games: FlatGame[];
@@ -14,6 +15,19 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
     const [searchQuery, setSearchQuery] = useState('');
     const [sortBy, setSortBy] = useState<'name' | 'publisher' | 'pdfs' | 'pages'>('name');
     const [view, setView] = useState<'list' | 'grid'>('list');
+    const [showPreviewText, setShowPreviewText] = useState(true);
+    const [selectedGame, setSelectedGame] = useState<FlatGame | null>(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+
+    const handleGameClick = (game: FlatGame) => {
+        setSelectedGame(game);
+        setIsModalOpen(true);
+    };
+
+    const handleCloseModal = () => {
+        setIsModalOpen(false);
+        setSelectedGame(null);
+    };
 
     // Apply filters
     let filteredGames = games;
@@ -71,6 +85,20 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
                 </div>
                 
                 <div className="flex gap-4 items-center">
+                    <button
+                        onClick={() => setShowPreviewText(!showPreviewText)}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                            showPreviewText
+                                ? theme === 'dark'
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-blue-500 text-white'
+                                : theme === 'dark'
+                                    ? 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                        }`}
+                    >
+                        {showPreviewText ? 'Hide' : 'Show'} Preview
+                    </button>
                     <ViewToggle view={view} onChange={setView} />
                     <input
                         type="text"
@@ -168,7 +196,8 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
                         {filteredGames.map((game, idx) => (
                             <tr
                                 key={`${game.publisher}-${game.game}-${idx}`}
-                                className={`transition-colors group ${
+                                onClick={() => handleGameClick(game)}
+                                className={`transition-colors group cursor-pointer ${
                                     theme === 'dark' ? 'hover:bg-slate-700/20' : 'hover:bg-slate-50'
                                 }`}
                             >
@@ -209,13 +238,19 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
                                     <div className={`text-sm max-w-xs ${
                                         theme === 'dark' ? 'text-slate-300' : 'text-slate-600'
                                     }`}>
-                                        {game.pdfs.length > 0 && game.pdfs[0].preview_text ? (
-                                            <div className="italic line-clamp-2">
-                                                {game.pdfs[0].preview_text}
-                                            </div>
+                                        {showPreviewText ? (
+                                            game.pdfs.length > 0 && game.pdfs[0].preview_text ? (
+                                                <div className="italic line-clamp-2">
+                                                    {game.pdfs[0].preview_text}
+                                                </div>
+                                            ) : (
+                                                <div className="text-slate-500 italic">
+                                                    {game.pdfs[0]?.pages ? `${game.pdfs[0].pages} pages` : 'Image-based PDF'}
+                                                </div>
+                                            )
                                         ) : (
                                             <div className="text-slate-500 italic">
-                                                {game.pdfs[0]?.pages ? `${game.pdfs[0].pages} pages` : 'Image-based PDF'}
+                                                {game.pdfs[0]?.pages ? `${game.pdfs[0].pages} pages` : 'No preview'}
                                             </div>
                                         )}
                                     </div>
@@ -256,10 +291,19 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
                         <GameCard
                             key={`${game.publisher}-${game.game}-${idx}`}
                             game={game}
+                            onClick={() => handleGameClick(game)}
+                            showPreviewText={showPreviewText}
                         />
                     ))}
                 </div>
             )}
+            
+            {/* Game Detail Modal */}
+            <GameDetailModal
+                game={selectedGame}
+                isOpen={isModalOpen}
+                onClose={handleCloseModal}
+            />
         </div>
     );
 }

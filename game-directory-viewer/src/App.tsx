@@ -9,6 +9,7 @@ import { OrganizationalView } from './components/OrganizationalView.tsx';
 import { PublishersView } from './components/PublishersView.tsx';
 import { PublisherDetail } from './components/PublisherDetail.tsx';
 import { ImageBrowser } from './components/ImageBrowser.tsx';
+import { GenreMoodBrowser } from './components/GenreMoodBrowser.tsx';
 import { flattenGameLibrary } from './utils/transformCatalog.ts';
 
 // Import the catalog data
@@ -19,10 +20,27 @@ const catalog = catalogData as unknown as GameCatalog;
 function AppContent() {
     const [activeView, setActiveView] = useState('overview');
     const [selectedPublisher, setSelectedPublisher] = useState<string | null>(null);
+    const [currentFilter, setCurrentFilter] = useState<{ type: 'genre' | 'mood', value: string } | null>(null);
     const { theme } = useTheme();
 
     // Transform nested data to flat array for UI components
     const flatGames = useMemo(() => flattenGameLibrary(catalog), []);
+
+    // Filter games by genre or mood
+    const getFilteredGames = (filterType: 'genre' | 'mood', filterValue: string) => {
+        const normalizedValue = filterValue.replace(/-/g, ' ').toLowerCase();
+        return flatGames.filter(game => {
+            if (filterType === 'genre') {
+                return game.genres.some(genre => 
+                    genre.toLowerCase().replace(/\s+/g, ' ') === normalizedValue
+                );
+            } else {
+                return game.moods.some(mood => 
+                    mood.toLowerCase().replace(/\s+/g, ' ') === normalizedValue
+                );
+            }
+        });
+    };
 
     const handleNavigate = (view: string, data?: string) => {
         if (view === 'publisher-detail' && data) {
@@ -55,6 +73,10 @@ function AppContent() {
             case 'duplicates':
             case 'archives':
                 return <OrganizationalView tasks={catalog.organizational_tasks} />;
+            case 'genres':
+                return <GenreMoodBrowser games={flatGames} catalog={catalog} type="genre" onNavigate={handleNavigate} />;
+            case 'moods':
+                return <GenreMoodBrowser games={flatGames} catalog={catalog} type="mood" onNavigate={handleNavigate} />;
             case 'publisher-detail':
                 if (selectedPublisher) {
                     return <PublisherDetail flatGames={flatGames} publisher={selectedPublisher} onNavigate={handleNavigate} />;

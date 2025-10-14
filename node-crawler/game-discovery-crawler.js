@@ -64,30 +64,70 @@ const IMAGE_CATEGORIES = {
 
 // Genre/System detection patterns
 const GENRE_PATTERNS = {
-    'D&D 5E': /\b(5e|fifth\s+edition|d&d\s*5|dnd\s*5|dungeons?\s*(&|and)\s*dragons?\s*5)\b/i,
-    'OSR': /\b(osr|old[-\s]?school|b\/x|basic\/expert|lamentations|lotfp|ose|old[-\s]?school\s+essentials)\b/i,
-    'Pathfinder': /\b(pathfinder|pf2e|paizo)\b/i,
+    'D&D 5E': /\b(5e|fifth\s+edition|d&d\s*5|dnd\s*5|dungeons?\s*(&|and)\s*dragons?\s*5|wizards\s+of\s+the\s+coast)\b/i,
+    'OSR': /\b(osr|old[-\s]?school|b\/x|basic\/expert|lamentations|lotfp|ose|old[-\s]?school\s+essentials|retroclone)\b/i,
+    'Pathfinder': /\b(pathfinder|pf2e|paizo|pathfinder\s+2e)\b/i,
     'OSE': /\b(ose|old[-\s]?school\s+essentials|necrotic\s+gnome)\b/i,
-    'Mork Borg': /\b(mork\s*borg|mörk\s*borg)\b/i,
+    'Mork Borg': /\b(mork\s*borg|mörk\s*borg|morkborg)\b/i,
     'Dungeon Crawl Classics': /\b(dcc|dungeon\s+crawl\s+classics|goodman\s+games)\b/i,
-    'Call of Cthulhu': /\b(cthulhu|coc|chaosium)\b/i,
-    'Cyberpunk': /\b(cyberpunk|shadowrun|netrunner|cyber)\b/i,
-    'Fantasy': /\b(fantasy|sword|sorcery|medieval|dragon)\b/i,
-    'Horror': /\b(horror|fear|terror|dread|macabre|gothic)\b/i,
-    'Sci-Fi': /\b(sci[-\s]?fi|science\s+fiction|space|starship|alien)\b/i,
-    'Modern': /\b(modern|contemporary|urban)\b/i,
-    'Apocalyptic': /\b(apocalypse|post[-\s]?apocalyptic|wasteland|nuclear)\b/i
+    'Call of Cthulhu': /\b(cthulhu|coc|chaosium|call\s+of\s+cthulhu|investigator)\b/i,
+    'Cyberpunk': /\b(cyberpunk|shadowrun|netrunner|cyber|matrix|hacker)\b/i,
+    'Fantasy': /\b(fantasy|sword|sorcery|medieval|dragon|elf|dwarf|orc|magic|wizard|mage|cleric|paladin|ranger|rogue|fighter|barbarian|monk|druid|bard|sorcerer|warlock)\b/i,
+    'Horror': /\b(horror|fear|terror|dread|macabre|gothic|zombie|vampire|werewolf|demon|devil|undead|haunted|supernatural)\b/i,
+    'Sci-Fi': /\b(sci[-\s]?fi|science\s+fiction|space|starship|alien|robot|android|cyborg|laser|plasma|quantum|galaxy|planet|spaceship)\b/i,
+    'Modern': /\b(modern|contemporary|urban|present[-\s]?day|current|today|real\s+world)\b/i,
+    'Apocalyptic': /\b(apocalypse|post[-\s]?apocalyptic|wasteland|nuclear|zombie|survival|end\s+of\s+the\s+world|catastrophe)\b/i,
+    'Steampunk': /\b(steampunk|steam[-\s]?punk|victorian|clockwork|gear|brass|cog|airship)\b/i,
+    'Pirate': /\b(pirate|piracy|ship|sailing|sea|ocean|treasure|island|caribbean|swashbuckling)\b/i,
+    'Western': /\b(western|cowboy|frontier|wild\s+west|outlaw|sheriff|saloon|horse|gun|revolver)\b/i,
+    'Pulp': /\b(pulp|adventure|indiana\s+jones|noir|detective|mystery|thriller)\b/i,
+    'Superhero': /\b(superhero|super[-\s]?hero|supervillain|superpower|mutant|x[-\s]?men|marvel|dc)\b/i,
+    'Military': /\b(military|war|soldier|army|navy|air\s+force|combat|tactical|strategy|warfare)\b/i,
+    'Post-Apocalyptic': /\b(post[-\s]?apocalyptic|wasteland|survival|scavenger|mutant|radiation|fallout)\b/i,
+    'Space Opera': /\b(space\s+opera|star\s+wars|battlestar|galactica|jedi|sith|force)\b/i,
+    'Urban Fantasy': /\b(urban\s+fantasy|modern\s+fantasy|vampire|werewolf|fae|fairy|supernatural\s+in\s+modern)\b/i,
+    'Grimdark': /\b(grimdark|grim\s+dark|warhammer|dark\s+fantasy|bleak|nihilistic)\b/i,
+    'Solo': /\b(solo|one[-\s]?player|single\s+player|solitaire|journaling)\b/i,
+    'Troupe': /\b(troupe|multi[-\s]?character|multiple\s+characters|ensemble)\b/i,
+    'Hex Crawl': /\b(hex\s+crawl|hexcrawl|overland|exploration|wilderness|travel)\b/i,
+    'Dungeon Crawl': /\b(dungeon\s+crawl|megadungeon|underground|cavern|cave|tomb|ruin)\b/i,
+    'City': /\b(city|urban|metropolis|town|village|settlement|urban\s+adventure)\b/i,
+    'Wilderness': /\b(wilderness|forest|mountain|desert|jungle|swamp|tundra|outdoor)\b/i,
+    'Underwater': /\b(underwater|aquatic|sea|ocean|underwater|submarine|diving)\b/i,
+    'Planar': /\b(planar|plane|dimension|multiverse|astral|ethereal|elemental)\b/i
 };
 
 // Mood tags for discovery
 const MOOD_PATTERNS = {
-    dark: /\b(dark|grim|bleak|horror|terror|dread)\b/i,
-    lighthearted: /\b(fun|whimsical|silly|comedy|light)\b/i,
-    tactical: /\b(tactical|strategy|grid|hex|combat)\b/i,
-    narrative: /\b(story|narrative|roleplay|drama)\b/i,
-    gonzo: /\b(gonzo|weird|bizarre|surreal|strange)\b/i,
-    sandbox: /\b(sandbox|hex[-\s]?crawl|open[-\s]?world|exploration)\b/i,
-    dungeon: /\b(dungeon|crawl|megadungeon)\b/i
+    dark: /\b(dark|grim|bleak|horror|terror|dread|macabre|gothic|bleak|nihilistic|depressing)\b/i,
+    lighthearted: /\b(fun|whimsical|silly|comedy|light|cheerful|upbeat|humorous|jovial)\b/i,
+    tactical: /\b(tactical|strategy|grid|hex|combat|wargame|miniature|battle|warfare|military)\b/i,
+    narrative: /\b(story|narrative|roleplay|drama|character|development|storytelling|cinematic)\b/i,
+    gonzo: /\b(gonzo|weird|bizarre|surreal|strange|absurd|crazy|insane|madcap)\b/i,
+    sandbox: /\b(sandbox|hex[-\s]?crawl|open[-\s]?world|exploration|freeform|player[-\s]?driven)\b/i,
+    dungeon: /\b(dungeon|crawl|megadungeon|underground|cavern|cave|tomb|ruin)\b/i,
+    mystery: /\b(mystery|investigation|detective|clue|puzzle|riddle|enigma|conspiracy)\b/i,
+    political: /\b(political|intrigue|court|nobility|diplomacy|faction|alliance|betrayal)\b/i,
+    survival: /\b(survival|resource|management|scarcity|hardship|struggle|endurance)\b/i,
+    exploration: /\b(exploration|discovery|adventure|journey|travel|expedition|frontier)\b/i,
+    horror: /\b(horror|fear|terror|dread|macabre|gothic|supernatural|haunted|nightmare)\b/i,
+    heroic: /\b(heroic|epic|legendary|mythic|grand|noble|chivalrous|valiant)\b/i,
+    gritty: /\b(gritty|realistic|brutal|harsh|violent|bloody|mature|adult)\b/i,
+    whimsical: /\b(whimsical|magical|enchanted|fairy|tale|wonder|marvel|fantastic)\b/i,
+    steampunk: /\b(steampunk|victorian|clockwork|gear|brass|cog|industrial|mechanical)\b/i,
+    cyberpunk: /\b(cyberpunk|neon|tech|hacker|matrix|digital|virtual|augmented)\b/i,
+    western: /\b(western|cowboy|frontier|outlaw|sheriff|saloon|horse|gun|revolver)\b/i,
+    pirate: /\b(pirate|piracy|ship|sailing|sea|ocean|treasure|island|caribbean)\b/i,
+    space: /\b(space|cosmic|galactic|stellar|interstellar|alien|robot|android)\b/i,
+    urban: /\b(urban|city|metropolis|street|alley|underground|subway|skyscraper)\b/i,
+    wilderness: /\b(wilderness|forest|mountain|desert|jungle|swamp|tundra|outdoor|nature)\b/i,
+    underwater: /\b(underwater|aquatic|sea|ocean|submarine|diving|marine|nautical)\b/i,
+    planar: /\b(planar|plane|dimension|multiverse|astral|ethereal|elemental|otherworldly)\b/i,
+    solo: /\b(solo|one[-\s]?player|single\s+player|solitaire|journaling|personal)\b/i,
+    troupe: /\b(troupe|multi[-\s]?character|multiple\s+characters|ensemble|group)\b/i,
+    hexcrawl: /\b(hex[-\s]?crawl|hexcrawl|overland|wilderness|travel|exploration)\b/i,
+    megadungeon: /\b(megadungeon|dungeon\s+crawl|underground|cavern|cave|tomb)\b/i,
+    city: /\b(city|urban|metropolis|town|village|settlement|urban\s+adventure)\b/i
 };
 
 // Thresholds
@@ -147,7 +187,26 @@ function inferGameName(relPath) {
         }
     }
     
-    // If we can't infer from path, return publisher as game
+    // If we can't infer from path, try to extract game name from filename
+    const filename = parts[parts.length - 1];
+    const nameWithoutExt = path.basename(filename, path.extname(filename));
+    
+    // Clean up common suffixes and patterns
+    let gameName = nameWithoutExt
+        .replace(/\.(pdf|zip|rar)$/i, '')  // Remove file extensions
+        .replace(/\s*-\s*(v\d+|version\s*\d+|edition\s*\d+).*$/i, '')  // Remove version numbers
+        .replace(/\s*\([^)]*\)\s*$/g, '')  // Remove parenthetical content
+        .replace(/\s*\[[^\]]*\]\s*$/g, '')  // Remove bracketed content
+        .replace(/\s*-\s*(core|rules|manual|guide|handbook|compendium).*$/i, '')  // Remove common suffixes
+        .replace(/\s*-\s*(map|maps|tiles|tokens|assets|supplement).*$/i, '')  // Remove content type suffixes
+        .trim();
+    
+    // If we still have a reasonable name, use it
+    if (gameName.length > 3 && gameName !== 'digital' && gameName !== 'pdf') {
+        return gameName;
+    }
+    
+    // Fallback to publisher as game
     return parts.length ? parts[0] : 'Unknown';
 }
 
