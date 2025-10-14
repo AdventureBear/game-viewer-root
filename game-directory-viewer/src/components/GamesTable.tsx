@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FlatGame } from '../types';
+import { useTheme } from '../context/ThemeContext.tsx';
 import { ViewToggle } from './ViewToggle.tsx';
 import { GameCard } from './GameCard.tsx';
 
@@ -9,6 +10,7 @@ interface GamesTableProps {
 }
 
 export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
+    const { theme } = useTheme();
     const [searchQuery, setSearchQuery] = useState('');
     const [sortBy, setSortBy] = useState<'name' | 'publisher' | 'pdfs' | 'pages'>('name');
     const [view, setView] = useState<'list' | 'grid'>('list');
@@ -60,8 +62,12 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
             {/* Header */}
             <div className="flex items-center justify-between mb-8">
                 <div>
-                    <h1 className="text-5xl font-bold text-white mb-3">All Games</h1>
-                    <p className="text-xl text-slate-400">{filteredGames.length} games in your collection</p>
+                    <h1 className={`text-5xl font-bold mb-3 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                        All Games
+                    </h1>
+                    <p className={`text-xl ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                        {filteredGames.length} games in your collection
+                    </p>
                 </div>
                 
                 <div className="flex gap-4 items-center">
@@ -71,14 +77,22 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
                         placeholder="Search games..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="px-6 py-4 bg-slate-800 text-white text-lg border-2 border-slate-700 rounded-xl focus:border-blue-500 focus:outline-none w-96 placeholder:text-slate-500"
+                        className={`px-6 py-4 text-lg border-2 rounded-xl focus:border-blue-500 focus:outline-none w-96 ${
+                            theme === 'dark'
+                                ? 'bg-slate-800 text-white border-slate-700 placeholder:text-slate-500'
+                                : 'bg-white text-slate-900 border-slate-300 placeholder:text-slate-400'
+                        }`}
                     />
                 </div>
             </div>
 
             {/* Sorting */}
-            <div className="flex gap-3 items-center bg-slate-800/30 p-4 rounded-xl">
-                <span className="text-slate-300 font-semibold text-lg">Sort by:</span>
+            <div className={`flex gap-3 items-center p-4 rounded-xl ${
+                theme === 'dark' ? 'bg-slate-800/30' : 'bg-slate-100'
+            }`}>
+                <span className={`font-semibold text-lg ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
+                    Sort by:
+                </span>
                 {(['name', 'publisher', 'pdfs', 'pages'] as const).map((sort) => (
                     <button
                         key={sort}
@@ -87,7 +101,9 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
                             px-6 py-3 rounded-lg font-semibold transition-all text-base
                             ${sortBy === sort
                                 ? 'bg-blue-600 text-white shadow-lg'
-                                : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700 hover:text-white'
+                                : theme === 'dark'
+                                    ? 'bg-slate-700/50 text-slate-300 hover:bg-slate-700 hover:text-white'
+                                    : 'bg-white text-slate-700 hover:bg-slate-200 hover:text-slate-900'
                             }
                         `}
                     >
@@ -98,53 +114,83 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
 
             {/* Content - List or Grid */}
             {view === 'list' ? (
-                <div className="bg-slate-800/30 border-2 border-slate-700/50 rounded-2xl overflow-hidden shadow-2xl">
+                <div className={`border-2 rounded-2xl overflow-hidden ${
+                    theme === 'dark' 
+                        ? 'bg-slate-800/30 border-slate-700/50' 
+                        : 'bg-white border-slate-200'
+                }`}>
                     <table className="w-full">
-                    <thead className="bg-slate-800/80">
+                    <thead className={theme === 'dark' ? 'bg-slate-800/80' : 'bg-slate-50'}>
                         <tr>
-                            <th className="text-left px-8 py-5 text-base font-bold text-slate-200 uppercase tracking-wide">
+                            <th className={`text-left px-8 py-5 text-base font-bold uppercase tracking-wide ${
+                                theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
+                            }`}>
                                 Game
                             </th>
-                            <th className="text-left px-8 py-5 text-base font-bold text-slate-200 uppercase tracking-wide">
+                            <th className={`text-left px-8 py-5 text-base font-bold uppercase tracking-wide ${
+                                theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
+                            }`}>
                                 Publisher
                             </th>
-                            <th className="text-left px-8 py-5 text-base font-bold text-slate-200 uppercase tracking-wide">
+                            <th className={`text-left px-8 py-5 text-base font-bold uppercase tracking-wide ${
+                                theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
+                            }`}>
                                 Genres
                             </th>
-                            <th className="text-center px-8 py-5 text-base font-bold text-slate-200 uppercase tracking-wide">
+                            <th className={`text-center px-8 py-5 text-base font-bold uppercase tracking-wide ${
+                                theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
+                            }`}>
                                 PDFs
                             </th>
-                            <th className="text-center px-8 py-5 text-base font-bold text-slate-200 uppercase tracking-wide">
+                            <th className={`text-center px-8 py-5 text-base font-bold uppercase tracking-wide ${
+                                theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
+                            }`}>
                                 Pages
                             </th>
-                            <th className="text-center px-8 py-5 text-base font-bold text-slate-200 uppercase tracking-wide">
+                            <th className={`text-center px-8 py-5 text-base font-bold uppercase tracking-wide ${
+                                theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
+                            }`}>
                                 Images
                             </th>
-                            <th className="text-center px-8 py-5 text-base font-bold text-slate-200 uppercase tracking-wide">
+                            <th className={`text-center px-8 py-5 text-base font-bold uppercase tracking-wide ${
+                                theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
+                            }`}>
                                 Status
                             </th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-700/30">
+                    <tbody className={`divide-y ${theme === 'dark' ? 'divide-slate-700/30' : 'divide-slate-200'}`}>
                         {filteredGames.map((game, idx) => (
                             <tr
                                 key={`${game.publisher}-${game.game}-${idx}`}
-                                className="hover:bg-slate-700/20 transition-colors group"
+                                className={`transition-colors group ${
+                                    theme === 'dark' ? 'hover:bg-slate-700/20' : 'hover:bg-slate-50'
+                                }`}
                             >
                                 <td className="px-8 py-6">
-                                    <div className="font-bold text-white text-xl group-hover:text-blue-400 transition-colors">
+                                    <div className={`font-bold text-xl group-hover:text-blue-400 transition-colors ${
+                                        theme === 'dark' ? 'text-white' : 'text-slate-900'
+                                    }`}>
                                         {game.game}
                                     </div>
                                 </td>
                                 <td className="px-8 py-6">
-                                    <div className="text-slate-300 font-medium text-base">{game.publisher}</div>
+                                    <div className={`font-medium text-base ${
+                                        theme === 'dark' ? 'text-slate-300' : 'text-slate-600'
+                                    }`}>
+                                        {game.publisher}
+                                    </div>
                                 </td>
                                 <td className="px-8 py-6">
                                     <div className="flex flex-wrap gap-2">
                                         {game.genres.slice(0, 2).map(genre => (
                                             <span
                                                 key={genre}
-                                                className="px-4 py-2 bg-blue-900/50 text-blue-200 text-sm font-bold rounded-full border border-blue-700/30"
+                                                className={`px-4 py-2 text-sm font-bold rounded-full border ${
+                                                    theme === 'dark'
+                                                        ? 'bg-blue-900/50 text-blue-200 border-blue-700/30'
+                                                        : 'bg-blue-100 text-blue-700 border-blue-300'
+                                                }`}
                                             >
                                                 {genre}
                                             </span>
@@ -155,13 +201,19 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
                                     </div>
                                 </td>
                                 <td className="px-8 py-6 text-center">
-                                    <div className="text-white font-bold text-2xl">{game.pdf_count}</div>
+                                    <div className={`font-bold text-2xl ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                        {game.pdf_count}
+                                    </div>
                                 </td>
                                 <td className="px-8 py-6 text-center">
-                                    <div className="text-white font-bold text-2xl">{game.total_pages || 0}</div>
+                                    <div className={`font-bold text-2xl ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                        {game.total_pages || 0}
+                                    </div>
                                 </td>
                                 <td className="px-8 py-6 text-center">
-                                    <div className="text-white font-bold text-2xl">{game.image_count}</div>
+                                    <div className={`font-bold text-2xl ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                        {game.image_count}
+                                    </div>
                                 </td>
                                 <td className="px-8 py-6">
                                     <div className="flex gap-3 justify-center">

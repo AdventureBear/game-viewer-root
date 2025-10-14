@@ -1,4 +1,5 @@
 import type { GameCatalog } from '../types';
+import { useTheme } from '../context/ThemeContext.tsx';
 
 interface SidebarProps {
     catalog: GameCatalog;
@@ -7,6 +8,8 @@ interface SidebarProps {
 }
 
 export function Sidebar({ catalog, activeView, onNavigate }: SidebarProps) {
+    const { theme, toggleTheme } = useTheme();
+
     const NavItem = ({ id, icon, label, badge }: { id: string; icon: string; label: string; badge?: number }) => (
         <button
             onClick={() => onNavigate(id)}
@@ -14,7 +17,9 @@ export function Sidebar({ catalog, activeView, onNavigate }: SidebarProps) {
                 w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-left
                 ${activeView === id
                     ? 'bg-blue-600 text-white font-medium'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                    : theme === 'dark'
+                        ? 'text-slate-400 hover:text-white hover:bg-slate-800'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
                 }
             `}
         >
@@ -22,9 +27,11 @@ export function Sidebar({ catalog, activeView, onNavigate }: SidebarProps) {
             <span className="flex-1 text-sm">{label}</span>
             {badge !== undefined && (
                 <span className={`text-xs font-semibold px-2 py-1 rounded ${
-                    activeView === id 
-                        ? 'bg-blue-500 text-white' 
-                        : 'bg-slate-700 text-slate-400'
+                    activeView === id
+                        ? 'bg-blue-500 text-white'
+                        : theme === 'dark'
+                            ? 'bg-slate-700 text-slate-400'
+                            : 'bg-slate-300 text-slate-600'
                 }`}>
                     {badge}
                 </span>
@@ -33,22 +40,50 @@ export function Sidebar({ catalog, activeView, onNavigate }: SidebarProps) {
     );
 
     return (
-        <aside className="w-72 bg-slate-900 border-r border-slate-800 flex flex-col h-screen sticky top-0">
-            {/* Logo */}
-            <div className="px-6 py-8 border-b border-slate-800">
-                <div className="flex items-center gap-3">
-                    <span className="text-3xl">🎮</span>
-                    <span className="text-xl font-semibold text-white">Game Library</span>
+        <aside className={`w-72 flex flex-col h-screen sticky top-0 ${
+            theme === 'dark' 
+                ? 'bg-slate-900 border-r border-slate-800' 
+                : 'bg-white border-r border-slate-200'
+        }`}>
+            {/* Logo & Theme Toggle */}
+            <div className={`px-6 py-8 ${
+                theme === 'dark' ? 'border-b border-slate-800' : 'border-b border-slate-200'
+            }`}>
+                <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                        <span className="text-3xl">🎮</span>
+                        <span className={`text-xl font-semibold ${
+                            theme === 'dark' ? 'text-white' : 'text-slate-900'
+                        }`}>
+                            Game Library
+                        </span>
+                    </div>
                 </div>
+                <button
+                    onClick={toggleTheme}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                        theme === 'dark'
+                            ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                    }`}
+                    title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                >
+                    <span className="text-xl">{theme === 'dark' ? '☀️' : '🌙'}</span>
+                    <span className="text-sm font-medium">
+                        {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                    </span>
+                </button>
             </div>
 
             {/* Navigation */}
             <nav className="flex-1 px-4 py-6 space-y-8 overflow-y-auto">
-                {/* BROWSE */}
-                <div>
-                    <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3 px-2">
-                        Browse
-                    </div>
+                    {/* BROWSE */}
+                    <div>
+                        <div className={`text-xs font-semibold uppercase tracking-wide mb-3 px-2 ${
+                            theme === 'dark' ? 'text-slate-500' : 'text-slate-400'
+                        }`}>
+                            Browse
+                        </div>
                     <div className="space-y-1">
                         <NavItem id="overview" icon="🏠" label="Overview" />
                         <NavItem id="all-games" icon="🎲" label="All Games" badge={catalog.scan_info.stats.games} />
@@ -57,11 +92,13 @@ export function Sidebar({ catalog, activeView, onNavigate }: SidebarProps) {
                     </div>
                 </div>
 
-                {/* FILTERS */}
-                <div>
-                    <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3 px-2">
-                        Filters
-                    </div>
+                    {/* FILTERS */}
+                    <div>
+                        <div className={`text-xs font-semibold uppercase tracking-wide mb-3 px-2 ${
+                            theme === 'dark' ? 'text-slate-500' : 'text-slate-400'
+                        }`}>
+                            Filters
+                        </div>
                     <div className="space-y-1">
                         <NavItem id="genres" icon="🎭" label="By Genre" />
                         <NavItem id="moods" icon="😈" label="By Mood" />
@@ -70,22 +107,26 @@ export function Sidebar({ catalog, activeView, onNavigate }: SidebarProps) {
                     </div>
                 </div>
 
-                {/* COLLECTIONS */}
-                <div>
-                    <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3 px-2">
-                        Collections
-                    </div>
+                    {/* COLLECTIONS */}
+                    <div>
+                        <div className={`text-xs font-semibold uppercase tracking-wide mb-3 px-2 ${
+                            theme === 'dark' ? 'text-slate-500' : 'text-slate-400'
+                        }`}>
+                            Collections
+                        </div>
                     <div className="space-y-1">
                         <NavItem id="complete" icon="📦" label="Complete Sets" />
                         <NavItem id="forgotten" icon="💎" label="Forgotten Gems" />
                     </div>
                 </div>
 
-                {/* ORGANIZE */}
-                <div>
-                    <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3 px-2">
-                        Organize
-                    </div>
+                    {/* ORGANIZE */}
+                    <div>
+                        <div className={`text-xs font-semibold uppercase tracking-wide mb-3 px-2 ${
+                            theme === 'dark' ? 'text-slate-500' : 'text-slate-400'
+                        }`}>
+                            Organize
+                        </div>
                     <div className="space-y-1">
                         <NavItem 
                             id="duplicates" 
@@ -103,13 +144,19 @@ export function Sidebar({ catalog, activeView, onNavigate }: SidebarProps) {
                 </div>
             </nav>
 
-            {/* Footer */}
-            <div className="px-4 py-6 border-t border-slate-800">
-                <div className="text-xs text-slate-500">
-                    <div className="font-medium text-slate-400 mb-1">Last scan</div>
-                    <div>{new Date(catalog.scan_info.scan_time).toLocaleDateString()}</div>
+                {/* Footer */}
+                <div className={`px-4 py-6 ${
+                    theme === 'dark' ? 'border-t border-slate-800' : 'border-t border-slate-200'
+                }`}>
+                    <div className={`text-xs ${theme === 'dark' ? 'text-slate-500' : 'text-slate-500'}`}>
+                        <div className={`font-medium mb-1 ${
+                            theme === 'dark' ? 'text-slate-400' : 'text-slate-600'
+                        }`}>
+                            Last scan
+                        </div>
+                        <div>{new Date(catalog.scan_info.scan_time).toLocaleDateString()}</div>
+                    </div>
                 </div>
-            </div>
         </aside>
     );
 }

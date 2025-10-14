@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import type { GameCatalog } from './types';
+import { ThemeProvider, useTheme } from './context/ThemeContext.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { Overview } from './components/Overview.tsx';
 import { GamesTable } from './components/GamesTable.tsx';
@@ -14,9 +15,10 @@ import catalogData from './game-catalog.json';
 
 const catalog = catalogData as unknown as GameCatalog;
 
-export default function App() {
+function AppContent() {
     const [activeView, setActiveView] = useState('overview');
     const [selectedPublisher, setSelectedPublisher] = useState<string | null>(null);
+    const { theme } = useTheme();
 
     // Transform nested data to flat array for UI components
     const flatGames = useMemo(() => flattenGameLibrary(catalog), []);
@@ -65,26 +67,36 @@ export default function App() {
     // Error handling
     if (!catalog || !catalog.game_library) {
         return (
-            <div className="flex min-h-screen bg-slate-950 items-center justify-center">
-                <div className="text-white text-2xl">Error: Catalog data not loaded</div>
+            <div className={`flex min-h-screen items-center justify-center ${
+                theme === 'dark' ? 'bg-slate-950' : 'bg-slate-50'
+            }`}>
+                <div className={theme === 'dark' ? 'text-white' : 'text-slate-900'}>
+                    Error: Catalog data not loaded
+                </div>
             </div>
         );
     }
 
     if (flatGames.length === 0) {
         return (
-            <div className="flex min-h-screen bg-slate-950 items-center justify-center">
+            <div className={`flex min-h-screen items-center justify-center ${
+                theme === 'dark' ? 'bg-slate-950' : 'bg-slate-50'
+            }`}>
                 <div className="text-center">
-                    <div className="text-white text-4xl mb-4">🎲</div>
-                    <div className="text-white text-2xl">No games found</div>
-                    <div className="text-slate-400 mt-2">Check browser console for errors</div>
+                    <div className="text-4xl mb-4">🎲</div>
+                    <div className={`text-2xl ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                        No games found
+                    </div>
+                    <div className={theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}>
+                        Check browser console for errors
+                    </div>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="flex min-h-screen bg-slate-950">
+        <div className={`flex min-h-screen ${theme === 'dark' ? 'bg-slate-950' : 'bg-slate-50'}`}>
             {/* Sidebar */}
             <Sidebar 
                 catalog={catalog}
@@ -99,5 +111,13 @@ export default function App() {
                 </div>
             </main>
         </div>
+    );
+}
+
+export default function App() {
+    return (
+        <ThemeProvider>
+            <AppContent />
+        </ThemeProvider>
     );
 }

@@ -1,4 +1,5 @@
 import type { GameCatalog, FlatGame } from '../types';
+import { useTheme } from '../context/ThemeContext.tsx';
 
 interface OverviewProps {
     catalog: GameCatalog;
@@ -8,6 +9,7 @@ interface OverviewProps {
 
 export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
     const { scan_info, discovery } = catalog;
+    const { theme } = useTheme();
 
     const SummaryCard = ({ 
         title, 
@@ -24,12 +26,19 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
         color?: 'blue' | 'green' | 'purple' | 'amber';
         onClick?: () => void;
     }) => {
-        const colorClasses = {
-            blue: 'bg-slate-800/50 border-slate-700/50',
-            green: 'bg-slate-800/50 border-slate-700/50',
-            purple: 'bg-slate-800/50 border-slate-700/50',
-            amber: 'bg-slate-800/50 border-slate-700/50',
-        };
+        const colorClasses = theme === 'dark'
+            ? {
+                blue: 'bg-slate-800/50 border-slate-700/50',
+                green: 'bg-slate-800/50 border-slate-700/50',
+                purple: 'bg-slate-800/50 border-slate-700/50',
+                amber: 'bg-slate-800/50 border-slate-700/50',
+            }
+            : {
+                blue: 'bg-white border-slate-200',
+                green: 'bg-white border-slate-200',
+                purple: 'bg-white border-slate-200',
+                amber: 'bg-white border-slate-200',
+            };
 
         return (
             <button
@@ -38,15 +47,26 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
                 className={`
                     ${colorClasses[color]} 
                     border rounded-xl p-8 text-left transition-all
-                    ${onClick ? 'hover:bg-slate-800/70 hover:border-slate-600 cursor-pointer' : 'cursor-default'}
+                    ${onClick 
+                        ? theme === 'dark'
+                            ? 'hover:bg-slate-800/70 hover:border-slate-600 cursor-pointer'
+                            : 'hover:bg-slate-50 hover:border-blue-300 cursor-pointer'
+                        : 'cursor-default'
+                    }
                 `}
             >
                 <div className="flex items-start justify-between mb-6">
                     <div className="text-3xl opacity-70">{icon}</div>
                 </div>
-                <div className="text-4xl font-bold text-white mb-3">{value}</div>
-                <div className="text-base font-medium text-slate-300 mb-2">{title}</div>
-                <div className="text-sm text-slate-500">{subtitle}</div>
+                <div className={`text-4xl font-bold mb-3 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                    {value}
+                </div>
+                <div className={`text-base font-medium mb-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
+                    {title}
+                </div>
+                <div className={`text-sm ${theme === 'dark' ? 'text-slate-500' : 'text-slate-500'}`}>
+                    {subtitle}
+                </div>
             </button>
         );
     };
@@ -62,22 +82,40 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
         icon: string;
         viewId: string;
     }) => (
-        <div className="bg-slate-800/40 border border-slate-700/50 rounded-xl p-8">
+        <div className={`rounded-xl p-8 border ${
+            theme === 'dark' 
+                ? 'bg-slate-800/40 border-slate-700/50' 
+                : 'bg-white border-slate-200'
+        }`}>
             <div className="flex items-center gap-3 mb-6">
                 <span className="text-2xl opacity-70">{icon}</span>
-                <h3 className="text-xl font-semibold text-white">{title}</h3>
+                <h3 className={`text-xl font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                    {title}
+                </h3>
             </div>
             <div className="space-y-3">
                 {items.slice(0, 5).map((item, idx) => (
                     <button
                         key={idx}
                         onClick={() => onNavigate(viewId)}
-                        className="w-full flex items-center justify-between p-4 bg-slate-700/20 hover:bg-slate-700/40 rounded-lg transition-all group"
+                        className={`w-full flex items-center justify-between p-4 rounded-lg transition-all group ${
+                            theme === 'dark'
+                                ? 'bg-slate-700/20 hover:bg-slate-700/40'
+                                : 'bg-slate-50 hover:bg-slate-100'
+                        }`}
                     >
-                        <span className="text-slate-300 text-sm font-medium group-hover:text-white">
+                        <span className={`text-sm font-medium ${
+                            theme === 'dark' 
+                                ? 'text-slate-300 group-hover:text-white' 
+                                : 'text-slate-700 group-hover:text-slate-900'
+                        }`}>
                             {item.label}
                         </span>
-                        <span className="text-slate-500 text-sm font-semibold group-hover:text-slate-300">
+                        <span className={`text-sm font-semibold ${
+                            theme === 'dark'
+                                ? 'text-slate-500 group-hover:text-slate-300'
+                                : 'text-slate-500 group-hover:text-slate-700'
+                        }`}>
                             {item.count}
                         </span>
                     </button>
@@ -100,8 +138,12 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
         <div className="space-y-20">
             {/* Page Header */}
             <div className="mb-12">
-                <h1 className="text-4xl font-semibold text-white mb-4">Game Library Overview</h1>
-                <p className="text-lg text-slate-400">Your complete gaming collection at a glance</p>
+                <h1 className={`text-4xl font-semibold mb-4 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                    Game Library Overview
+                </h1>
+                <p className={`text-lg ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                    Your complete gaming collection at a glance
+                </p>
             </div>
 
             {/* Summary Cards */}
@@ -158,18 +200,30 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Forgotten Gems */}
                 {discovery.forgotten_gems && discovery.forgotten_gems.length > 0 && (
-                    <div className="bg-slate-800/40 border border-slate-700/50 rounded-xl p-8">
+                    <div className={`rounded-xl p-8 border ${
+                        theme === 'dark' 
+                            ? 'bg-slate-800/40 border-slate-700/50' 
+                            : 'bg-white border-slate-200'
+                    }`}>
                         <div className="flex items-center gap-3 mb-6">
                             <span className="text-2xl opacity-70">💎</span>
-                            <h3 className="text-xl font-semibold text-white">Forgotten Gems</h3>
+                            <h3 className={`text-xl font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                Forgotten Gems
+                            </h3>
                         </div>
-                        <p className="text-slate-400 mb-6 text-sm">
+                        <p className={`mb-6 text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
                             Games you might have forgotten about
                         </p>
                         <div className="space-y-3 mb-6">
                             {discovery.forgotten_gems.slice(0, 3).map((gameRef, idx) => (
-                                <div key={idx} className="bg-slate-700/20 rounded-lg p-4">
-                                    <div className="font-medium text-white text-sm mb-1">{gameRef.game}</div>
+                                <div key={idx} className={`rounded-lg p-4 ${
+                                    theme === 'dark' ? 'bg-slate-700/20' : 'bg-slate-50'
+                                }`}>
+                                    <div className={`font-medium text-sm mb-1 ${
+                                        theme === 'dark' ? 'text-white' : 'text-slate-900'
+                                    }`}>
+                                        {gameRef.game}
+                                    </div>
                                     <div className="text-slate-500 text-xs">
                                         {gameRef.publisher}
                                     </div>
@@ -178,7 +232,11 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
                         </div>
                         <button
                             onClick={() => onNavigate('forgotten')}
-                            className="w-full px-4 py-3 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-lg transition-all text-sm"
+                            className={`w-full px-4 py-3 font-medium rounded-lg transition-all text-sm ${
+                                theme === 'dark'
+                                    ? 'bg-slate-700 hover:bg-slate-600 text-white'
+                                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                            }`}
                         >
                             View All {discovery.forgotten_gems.length} Forgotten Gems
                         </button>
@@ -187,18 +245,30 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
 
                 {/* Complete Collections */}
                 {discovery.complete_systems && discovery.complete_systems.length > 0 && (
-                    <div className="bg-slate-800/40 border border-slate-700/50 rounded-xl p-8">
+                    <div className={`rounded-xl p-8 border ${
+                        theme === 'dark' 
+                            ? 'bg-slate-800/40 border-slate-700/50' 
+                            : 'bg-white border-slate-200'
+                    }`}>
                         <div className="flex items-center gap-3 mb-6">
                             <span className="text-2xl opacity-70">📦</span>
-                            <h3 className="text-xl font-semibold text-white">Complete Sets</h3>
+                            <h3 className={`text-xl font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                Complete Sets
+                            </h3>
                         </div>
-                        <p className="text-slate-400 mb-6 text-sm">
+                        <p className={`mb-6 text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
                             Games with extensive content
                         </p>
                         <div className="space-y-3 mb-6">
                             {discovery.complete_systems.slice(0, 3).map((gameRef, idx) => (
-                                <div key={idx} className="bg-slate-700/20 rounded-lg p-4">
-                                    <div className="font-medium text-white text-sm mb-1">{gameRef.game}</div>
+                                <div key={idx} className={`rounded-lg p-4 ${
+                                    theme === 'dark' ? 'bg-slate-700/20' : 'bg-slate-50'
+                                }`}>
+                                    <div className={`font-medium text-sm mb-1 ${
+                                        theme === 'dark' ? 'text-white' : 'text-slate-900'
+                                    }`}>
+                                        {gameRef.game}
+                                    </div>
                                     <div className="text-slate-500 text-xs">
                                         {gameRef.publisher}
                                     </div>
@@ -207,7 +277,11 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
                         </div>
                         <button
                             onClick={() => onNavigate('complete')}
-                            className="w-full px-4 py-3 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-lg transition-all text-sm"
+                            className={`w-full px-4 py-3 font-medium rounded-lg transition-all text-sm ${
+                                theme === 'dark'
+                                    ? 'bg-slate-700 hover:bg-slate-600 text-white'
+                                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                            }`}
                         >
                             View All {discovery.complete_systems.length} Complete Sets
                         </button>
@@ -217,19 +291,33 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
 
             {/* Action Items */}
             {(scan_info.stats.duplicate_groups > 0 || scan_info.stats.redundant_archives > 0) && (
-                <div className="bg-amber-900/10 border border-amber-700/30 rounded-xl p-8">
+                <div className={`rounded-xl p-8 border ${
+                    theme === 'dark'
+                        ? 'bg-amber-900/10 border-amber-700/30'
+                        : 'bg-amber-50 border-amber-200'
+                }`}>
                     <div className="flex items-start gap-4">
                         <span className="text-2xl opacity-70">⚠️</span>
                         <div className="flex-1">
-                            <h3 className="text-xl font-semibold text-white mb-3">Organization Tasks</h3>
-                            <p className="text-slate-400 mb-6 text-sm">
+                            <h3 className={`text-xl font-semibold mb-3 ${
+                                theme === 'dark' ? 'text-white' : 'text-amber-900'
+                            }`}>
+                                Organization Tasks
+                            </h3>
+                            <p className={`mb-6 text-sm ${
+                                theme === 'dark' ? 'text-slate-400' : 'text-amber-800'
+                            }`}>
                                 You have some files that could be organized:
                             </p>
                             <div className="flex flex-wrap gap-4">
                                 {scan_info.stats.duplicate_groups > 0 && (
                                     <button
                                         onClick={() => onNavigate('duplicates')}
-                                        className="px-4 py-2 bg-amber-700/50 hover:bg-amber-700/70 text-white font-medium rounded-lg transition-all text-sm"
+                                        className={`px-4 py-2 font-medium rounded-lg transition-all text-sm ${
+                                            theme === 'dark'
+                                                ? 'bg-amber-700/50 hover:bg-amber-700/70 text-white'
+                                                : 'bg-amber-600 hover:bg-amber-700 text-white'
+                                        }`}
                                     >
                                         {scan_info.stats.duplicate_groups} Duplicate Groups
                                     </button>
@@ -237,7 +325,11 @@ export function Overview({ catalog, flatGames, onNavigate }: OverviewProps) {
                                 {scan_info.stats.redundant_archives > 0 && (
                                     <button
                                         onClick={() => onNavigate('archives')}
-                                        className="px-4 py-2 bg-amber-700/50 hover:bg-amber-700/70 text-white font-medium rounded-lg transition-all text-sm"
+                                        className={`px-4 py-2 font-medium rounded-lg transition-all text-sm ${
+                                            theme === 'dark'
+                                                ? 'bg-amber-700/50 hover:bg-amber-700/70 text-white'
+                                                : 'bg-amber-600 hover:bg-amber-700 text-white'
+                                        }`}
                                     >
                                         {scan_info.stats.redundant_archives} Redundant Archives
                                     </button>

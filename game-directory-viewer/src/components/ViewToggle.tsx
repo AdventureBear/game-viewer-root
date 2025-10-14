@@ -1,18 +1,26 @@
+import { useTheme } from '../context/ThemeContext.tsx';
+
 interface ViewToggleProps {
     view: 'list' | 'grid';
     onChange: (view: 'list' | 'grid') => void;
 }
 
 export function ViewToggle({ view, onChange }: ViewToggleProps) {
+    const { theme } = useTheme();
+    
     return (
-        <div className="flex items-center gap-2 bg-slate-800/50 rounded-lg p-1">
+        <div className={`flex items-center gap-2 rounded-lg p-1 ${
+            theme === 'dark' ? 'bg-slate-800/50' : 'bg-slate-100'
+        }`}>
             <button
                 onClick={() => onChange('list')}
                 className={`
                     px-4 py-2 rounded-md transition-all text-sm font-medium flex items-center gap-2
                     ${view === 'list'
                         ? 'bg-blue-600 text-white'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                        : theme === 'dark'
+                            ? 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
                     }
                 `}
                 title="List View"
@@ -28,7 +36,9 @@ export function ViewToggle({ view, onChange }: ViewToggleProps) {
                     px-4 py-2 rounded-md transition-all text-sm font-medium flex items-center gap-2
                     ${view === 'grid'
                         ? 'bg-blue-600 text-white'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                        : theme === 'dark'
+                            ? 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
                     }
                 `}
                 title="Grid View"
