@@ -1,4 +1,4 @@
-import { useTheme } from '../context/ThemeContext.tsx';
+import { useTheme } from '../hooks/useTheme.ts';
 
 interface PublisherCardProps {
     publisher: {

@@ -1,5 +1,5 @@
 import type { FlatGame } from '../types';
-import { useTheme } from '../context/ThemeContext.tsx';
+import { useTheme } from '../hooks/useTheme.ts';
 
 interface GameCardProps {
     game: FlatGame;
@@ -55,6 +55,24 @@ export function GameCard({ game, onClick }: GameCardProps) {
                     ))}
                     {game.genres.length > 3 && (
                         <span className="text-slate-500 text-xs">+{game.genres.length - 3}</span>
+                    )}
+                </div>
+            )}
+
+            {/* PDF Preview Text */}
+            {game.pdfs.length > 0 && (
+                <div className={`mb-4 p-3 rounded-lg text-sm ${
+                    theme === 'dark' 
+                        ? 'bg-slate-700/30 text-slate-300' 
+                        : 'bg-slate-100 text-slate-700'
+                }`}>
+                    <div className="font-medium mb-1">Preview:</div>
+                    {game.pdfs[0].preview_text ? (
+                        <div className="italic line-clamp-3">{game.pdfs[0].preview_text}</div>
+                    ) : (
+                        <div className="text-slate-500 italic">
+                            {game.pdfs[0].pages ? `${game.pdfs[0].pages} pages` : 'Image-based PDF'} - No text preview available
+                        </div>
                     )}
                 </div>
             )}

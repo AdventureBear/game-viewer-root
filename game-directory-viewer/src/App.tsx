@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import type { GameCatalog } from './types';
-import { ThemeProvider, useTheme } from './context/ThemeContext.tsx';
+import { ThemeProvider } from './context/ThemeContext.tsx';
+import { useTheme } from './hooks/useTheme';
 import { Sidebar } from './components/Sidebar.tsx';
 import { Overview } from './components/Overview.tsx';
 import { GamesTable } from './components/GamesTable.tsx';

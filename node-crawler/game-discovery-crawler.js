@@ -20,7 +20,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import klaw from 'klaw';
-import { PDFParse } from 'pdf-parse';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import AdmZip from 'adm-zip';
 import stringSimilarity from 'string-similarity';
 import minimist from 'minimist';
@@ -189,20 +189,62 @@ async function safePdfInfo(filepath) {
         author: null, 
         num_pages: null, 
         sample_text: null, 
+        preview_text: null,
         genres: [], 
         moods: [],
         errors: [] 
     };
     
     try {
-        const buf = fs.readFileSync(filepath);
-        const res = await PDFParse(buf);
-        const meta = res.info || {};
+        const data = new Uint8Array(fs.readFileSync(filepath));
+        const loadingTask = pdfjsLib.getDocument({ data });
+        const pdf = await loadingTask.promise;
         
-        out.title = meta.Title || meta.title || null;
-        out.author = meta.Author || meta.author || null;
-        out.num_pages = res.numpages || null;
-        out.sample_text = (res.text || '').slice(0, 3000) || null;
+        // Get basic info
+        out.num_pages = pdf.numPages;
+        
+        // Try to get metadata
+        try {
+            const metadata = await pdf.getMetadata();
+            if (metadata.info) {
+                out.title = metadata.info.Title || metadata.info.title || null;
+                out.author = metadata.info.Author || metadata.info.author || null;
+            }
+        } catch (metaError) {
+            // Metadata extraction failed, continue without it
+        }
+        
+        // Extract text from first few pages (up to 3 pages for performance)
+        let fullText = '';
+        const pagesToRead = Math.min(pdf.numPages, 3);
+        
+        for (let i = 1; i <= pagesToRead; i++) {
+            try {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                const pageText = textContent.items.map(item => item.str).join(' ');
+                fullText += pageText + ' ';
+            } catch (pageError) {
+                // Skip this page if there's an error
+                continue;
+            }
+        }
+        
+        // Clean up the text
+        fullText = fullText.replace(/\s+/g, ' ').trim();
+        
+        if (fullText) {
+            out.sample_text = fullText.slice(0, 3000);
+            
+            // Extract preview text - first 50 words, cleaned up
+            const words = fullText.split(' ').slice(0, 50);
+            out.preview_text = words.join(' ').trim();
+            
+            // Add ellipsis if we truncated
+            if (fullText.split(' ').length > 50) {
+                out.preview_text += '...';
+            }
+        }
         
         // Detect genres and moods from PDF content
         const searchText = `${out.title || ''} ${out.author || ''} ${out.sample_text || ''}`;
@@ -340,6 +382,7 @@ async function enrichPdfs(pdfs) {
                 author_meta: info.author,
                 num_pages: info.num_pages,
                 sample_text: info.sample_text,
+                preview_text: info.preview_text,
                 genres: allGenres,
                 moods: allMoods,
                 errors: info.errors
@@ -352,6 +395,7 @@ async function enrichPdfs(pdfs) {
                 author_meta: null,
                 num_pages: null,
                 sample_text: null,
+                preview_text: null,
                 genres: [],
                 moods: [],
                 errors: [String(e)]
@@ -497,6 +541,8 @@ function organizeByGames(pdfs, images, vtt, archives) {
             author: pdf.author_meta,
             pages: pdf.num_pages,
             size_human: pdf.size_human,
+            sample_text: pdf.sample_text,
+            preview_text: pdf.preview_text,
             genres: pdf.genres,
             moods: pdf.moods
         });

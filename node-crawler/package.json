@@ -19,6 +19,7 @@
     "klaw": "^4.1.0",
     "minimist": "^1.2.8",
     "pdf-parse": "^2.2.16",
+    "pdfjs-dist": "^5.4.296",
     "string-similarity": "^4.0.4"
   }
 }

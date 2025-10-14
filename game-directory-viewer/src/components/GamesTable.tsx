@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FlatGame } from '../types';
-import { useTheme } from '../context/ThemeContext.tsx';
+import { useTheme } from '../hooks/useTheme.ts';
 import { ViewToggle } from './ViewToggle.tsx';
 import { GameCard } from './GameCard.tsx';
 
@@ -137,6 +137,11 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
                             }`}>
                                 Genres
                             </th>
+                            <th className={`text-left px-8 py-5 text-base font-bold uppercase tracking-wide ${
+                                theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
+                            }`}>
+                                Preview
+                            </th>
                             <th className={`text-center px-8 py-5 text-base font-bold uppercase tracking-wide ${
                                 theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
                             }`}>
@@ -197,6 +202,21 @@ export function GamesTable({ games, filterType = 'all' }: GamesTableProps) {
                                         ))}
                                         {game.genres.length > 2 && (
                                             <span className="text-slate-400 text-base font-medium">+{game.genres.length - 2}</span>
+                                        )}
+                                    </div>
+                                </td>
+                                <td className="px-8 py-6">
+                                    <div className={`text-sm max-w-xs ${
+                                        theme === 'dark' ? 'text-slate-300' : 'text-slate-600'
+                                    }`}>
+                                        {game.pdfs.length > 0 && game.pdfs[0].preview_text ? (
+                                            <div className="italic line-clamp-2">
+                                                {game.pdfs[0].preview_text}
+                                            </div>
+                                        ) : (
+                                            <div className="text-slate-500 italic">
+                                                {game.pdfs[0]?.pages ? `${game.pdfs[0].pages} pages` : 'Image-based PDF'}
+                                            </div>
                                         )}
                                     </div>
                                 </td>

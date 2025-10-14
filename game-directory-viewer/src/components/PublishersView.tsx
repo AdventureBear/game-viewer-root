@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FlatGame, GameCatalog } from '../types';
-import { useTheme } from '../context/ThemeContext.tsx';
+import { useTheme } from '../hooks/useTheme.ts';
 import { ViewToggle } from './ViewToggle.tsx';
 import { PublisherCard } from './PublisherCard.tsx';
 

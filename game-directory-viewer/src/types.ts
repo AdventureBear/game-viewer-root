@@ -50,6 +50,8 @@ export interface GameCatalog {
                     author?: string;
                     pages?: number;
                     size_human: string;
+                    sample_text?: string;
+                    preview_text?: string;
                     genres: string[];
                     moods: string[];
                 }>;
@@ -155,5 +157,7 @@ export interface FlatGame {
         author?: string;
         pages?: number;
         size_human: string;
+        sample_text?: string;
+        preview_text?: string;
     }>;
 }

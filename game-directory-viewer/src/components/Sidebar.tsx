@@ -1,5 +1,5 @@
 import type { GameCatalog } from '../types';
-import { useTheme } from '../context/ThemeContext.tsx';
+import { useTheme } from '../hooks/useTheme.ts';
 
 interface SidebarProps {
     catalog: GameCatalog;
