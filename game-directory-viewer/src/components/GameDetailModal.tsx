@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { FlatGame } from '../types';
 import { useTheme } from '../hooks/useTheme.ts';
 
@@ -10,9 +9,12 @@ interface GameDetailModalProps {
 
 export function GameDetailModal({ game, isOpen, onClose }: GameDetailModalProps) {
     const { theme } = useTheme();
-    const [showPreviewText, setShowPreviewText] = useState(true);
 
     if (!isOpen || !game) return null;
+
+        // Check if this is a ZIP-only game (no PDFs, only archives) or single PDF
+        const isZipOnly = game.pdf_count === 0 && game.archive_count > 0;
+        const isSinglePdf = game.pdf_count === 1;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -56,64 +58,45 @@ export function GameDetailModal({ game, isOpen, onClose }: GameDetailModalProps)
 
                 {/* Content */}
                 <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
-                    {/* Stats */}
-                    <div className={`grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 p-4 rounded-lg ${
-                        theme === 'dark' ? 'bg-slate-800/50' : 'bg-slate-50'
-                    }`}>
-                        <div className="text-center">
-                            <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                                {game.pdfs.length}
+                    {/* Stats - Only show if not ZIP-only and not single PDF */}
+                    {!isZipOnly && !isSinglePdf && (
+                        <div className={`grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 p-4 rounded-lg ${
+                            theme === 'dark' ? 'bg-slate-800/50' : 'bg-slate-50'
+                        }`}>
+                            <div className="text-center">
+                                <div className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                    {game.pdfs.length}
+                                </div>
+                                <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                                    PDFs
+                                </div>
                             </div>
-                            <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                                PDFs
+                            <div className="text-center">
+                                <div className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                    {game.total_pages}
+                                </div>
+                                <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                                    Pages
+                                </div>
+                            </div>
+                            <div className="text-center">
+                                <div className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                    {game.image_count}
+                                </div>
+                                <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                                    Images
+                                </div>
+                            </div>
+                            <div className="text-center">
+                                <div className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                    {game.vtt_file_count}
+                                </div>
+                                <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                                    VTT Files
+                                </div>
                             </div>
                         </div>
-                        <div className="text-center">
-                            <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                                {game.total_pages}
-                            </div>
-                            <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                                Pages
-                            </div>
-                        </div>
-                        <div className="text-center">
-                            <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                                {game.image_count}
-                            </div>
-                            <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                                Images
-                            </div>
-                        </div>
-                        <div className="text-center">
-                            <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                                {game.vtt_file_count}
-                            </div>
-                            <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                                VTT Files
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Preview Text Toggle */}
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                            Preview Text
-                        </h3>
-                        <button
-                            onClick={() => setShowPreviewText(!showPreviewText)}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                showPreviewText
-                                    ? theme === 'dark'
-                                        ? 'bg-blue-600 text-white'
-                                        : 'bg-blue-500 text-white'
-                                    : theme === 'dark'
-                                        ? 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-                                        : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                            }`}
-                        >
-                            {showPreviewText ? 'Hide' : 'Show'} Preview
-                        </button>
-                    </div>
+                    )}
 
                     {/* PDFs */}
                     <div className="space-y-4">
@@ -137,7 +120,15 @@ export function GameDetailModal({ game, isOpen, onClose }: GameDetailModalProps)
                                     </div>
                                 </div>
                                 
-                                {showPreviewText && pdf.preview_text && (
+                                {/* Stats */}
+                                <div className={`flex items-center gap-4 mb-3 text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                                    <span>{pdf.pages ? `${pdf.pages} pages` : 'Unknown pages'}</span>
+                                    <span>•</span>
+                                    <span>{pdf.size_human}</span>
+                                </div>
+                                
+                                {/* Preview Text - Always show */}
+                                {pdf.preview_text ? (
                                     <div className={`mt-3 p-3 rounded-lg ${
                                         theme === 'dark' ? 'bg-slate-700/50' : 'bg-slate-100'
                                     }`}>
@@ -145,9 +136,7 @@ export function GameDetailModal({ game, isOpen, onClose }: GameDetailModalProps)
                                             {pdf.preview_text}
                                         </p>
                                     </div>
-                                )}
-                                
-                                {showPreviewText && !pdf.preview_text && (
+                                ) : (
                                     <div className={`mt-3 p-3 rounded-lg ${
                                         theme === 'dark' ? 'bg-slate-700/50' : 'bg-slate-100'
                                     }`}>
@@ -156,6 +145,27 @@ export function GameDetailModal({ game, isOpen, onClose }: GameDetailModalProps)
                                         </p>
                                     </div>
                                 )}
+
+                                {/* Go to Directory Button */}
+                                <div className="mt-3">
+                                    <button
+                                        onClick={() => {
+                                            // Extract directory path from rel_path and add base path
+                                            const basePath = '/Users/suzanne2022/Documents/Personal/Gaming';
+                                            const dirPath = pdf.rel_path.substring(0, pdf.rel_path.lastIndexOf('/'));
+                                            const fullPath = `${basePath}/${dirPath}`;
+                                            // Open directory in file explorer
+                                            window.open(`file://${fullPath}`, '_blank');
+                                        }}
+                                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                            theme === 'dark'
+                                                ? 'bg-slate-700 text-slate-300 hover:bg-slate-600 hover:text-white'
+                                                : 'bg-slate-200 text-slate-700 hover:bg-slate-300 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        Go to Directory
+                                    </button>
+                                </div>
 
                                 {/* Genres and Moods */}
                                 {(pdf.genres.length > 0 || pdf.moods.length > 0) && (

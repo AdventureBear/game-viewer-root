@@ -1,4 +1,9 @@
+import { useState } from 'react';
 import type { FlatGame } from '../types';
+import { useTheme } from '../hooks/useTheme.ts';
+import { ViewToggle } from './ViewToggle.tsx';
+import { GameCard } from './GameCard.tsx';
+import { GameDetailModal } from './GameDetailModal.tsx';
 
 interface PublisherDetailProps {
     flatGames: FlatGame[];
@@ -7,6 +12,16 @@ interface PublisherDetailProps {
 }
 
 export function PublisherDetail({ flatGames, publisher, onNavigate }: PublisherDetailProps) {
+    const { theme } = useTheme();
+    const [searchQuery, setSearchQuery] = useState('');
+    const [sortBy, setSortBy] = useState<'name' | 'pdfs' | 'pages'>('name');
+    const [view, setView] = useState<'list' | 'grid'>('list');
+    const [showPreviewText, setShowPreviewText] = useState(true);
+    const [selectedGame, setSelectedGame] = useState<FlatGame | null>(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
+    const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
+
     // Get all games from this publisher
     const publisherGames = flatGames.filter(g => g.publisher === publisher);
 
@@ -19,172 +34,378 @@ export function PublisherDetail({ flatGames, publisher, onNavigate }: PublisherD
     const allGenres = new Set<string>();
     publisherGames.forEach(game => game.genres.forEach(g => allGenres.add(g)));
 
-    // Collect all images by category
-    const imagesByCategory = {
-        maps: publisherGames.reduce((sum, g) => sum + g.images.filter(img => img.category === 'maps').length, 0),
-        tokens: publisherGames.reduce((sum, g) => sum + g.images.filter(img => img.category === 'tokens').length, 0),
-        handouts: publisherGames.reduce((sum, g) => sum + g.images.filter(img => img.category === 'handouts').length, 0),
-        other: publisherGames.reduce((sum, g) => sum + g.images.filter(img => img.category === 'other').length, 0),
+    // Collect all moods
+    const allMoods = new Set<string>();
+    publisherGames.forEach(game => game.moods.forEach(m => allMoods.add(m)));
+
+    const handleGameClick = (game: FlatGame) => {
+        setSelectedGame(game);
+        setIsModalOpen(true);
     };
+
+    const handleCloseModal = () => {
+        setIsModalOpen(false);
+        setSelectedGame(null);
+    };
+
+    const toggleGenreFilter = (genre: string) => {
+        setSelectedGenres(prev => 
+            prev.includes(genre) 
+                ? prev.filter(g => g !== genre)
+                : [...prev, genre]
+        );
+    };
+
+    const toggleMoodFilter = (mood: string) => {
+        setSelectedMoods(prev => 
+            prev.includes(mood) 
+                ? prev.filter(m => m !== mood)
+                : [...prev, mood]
+        );
+    };
+
+    const clearFilters = () => {
+        setSelectedGenres([]);
+        setSelectedMoods([]);
+    };
+
+    // Filter games
+    const filteredGames = publisherGames.filter(game => {
+        const matchesSearch = game.game.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesGenres = selectedGenres.length === 0 || selectedGenres.some(genre => game.genres.includes(genre));
+        const matchesMoods = selectedMoods.length === 0 || selectedMoods.some(mood => game.moods.includes(mood));
+        return matchesSearch && matchesGenres && matchesMoods;
+    });
+
+    // Sort games
+    const sortedGames = [...filteredGames].sort((a, b) => {
+        switch (sortBy) {
+            case 'name':
+                return a.game.localeCompare(b.game);
+            case 'pdfs':
+                return b.pdf_count - a.pdf_count;
+            case 'pages':
+                return b.total_pages - a.total_pages;
+            default:
+                return 0;
+        }
+    });
 
     return (
         <div className="space-y-8">
             {/* Back Button */}
             <button
                 onClick={() => onNavigate('publishers')}
-                className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors text-lg"
+                className={`flex items-center gap-2 transition-colors text-lg ${
+                    theme === 'dark' 
+                        ? 'text-slate-400 hover:text-white' 
+                        : 'text-slate-600 hover:text-slate-900'
+                }`}
             >
                 <span>←</span>
                 <span>Back to Publishers</span>
             </button>
 
             {/* Header */}
-            <div>
-                <div className="flex items-center gap-4 mb-4">
-                    <span className="text-6xl">📚</span>
-                    <h1 className="text-6xl font-bold text-white">{publisher}</h1>
+            <div className="flex items-center justify-between mb-8">
+                <div>
+                    <h1 className={`text-3xl font-bold mb-3 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                        {publisher}
+                    </h1>
+                    <p className={`text-xl ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                        {publisherGames.length} games • {totalPDFs} PDFs • {totalImages} images • {totalPages.toLocaleString()} pages
+                    </p>
                 </div>
-                <p className="text-2xl text-slate-400">{publisherGames.length} games in your collection</p>
-            </div>
-
-            {/* Stats Overview */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                <div className="bg-blue-900/30 border-2 border-blue-700/50 rounded-2xl p-8">
-                    <div className="text-5xl mb-4">🎮</div>
-                    <div className="text-white text-4xl font-bold mb-2">{publisherGames.length}</div>
-                    <div className="text-blue-200 text-lg font-semibold">Games</div>
-                </div>
-                <div className="bg-green-900/30 border-2 border-green-700/50 rounded-2xl p-8">
-                    <div className="text-5xl mb-4">📄</div>
-                    <div className="text-white text-4xl font-bold mb-2">{totalPDFs}</div>
-                    <div className="text-green-200 text-lg font-semibold">PDFs</div>
-                </div>
-                <div className="bg-purple-900/30 border-2 border-purple-700/50 rounded-2xl p-8">
-                    <div className="text-5xl mb-4">🖼️</div>
-                    <div className="text-white text-4xl font-bold mb-2">{totalImages}</div>
-                    <div className="text-purple-200 text-lg font-semibold">Images</div>
-                </div>
-                <div className="bg-amber-900/30 border-2 border-amber-700/50 rounded-2xl p-8">
-                    <div className="text-5xl mb-4">📖</div>
-                    <div className="text-white text-4xl font-bold mb-2">{totalPages.toLocaleString()}</div>
-                    <div className="text-amber-200 text-lg font-semibold">Pages</div>
+                
+                <div className="flex gap-4 items-center">
+                    <input
+                        type="text"
+                        placeholder="Search games..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className={`px-3 py-2 text-lg border-2 rounded-xl focus:border-blue-500 focus:outline-none w-96 ${
+                            theme === 'dark'
+                                ? 'bg-slate-800 text-white border-slate-700 placeholder:text-slate-500'
+                                : 'bg-white text-slate-900 border-slate-300 placeholder:text-slate-400'
+                        }`}
+                    />
                 </div>
             </div>
 
-            {/* Genres */}
-            {allGenres.size > 0 && (
-                <div className="bg-slate-800/30 border-2 border-slate-700/50 rounded-2xl p-8">
-                    <h2 className="text-3xl font-bold text-white mb-6 flex items-center gap-3">
-                        <span>🎭</span>
-                        Genres
-                    </h2>
-                    <div className="flex flex-wrap gap-3">
-                        {Array.from(allGenres).map(genre => (
-                            <span
-                                key={genre}
-                                className="px-6 py-3 bg-blue-900/50 text-blue-200 text-lg font-bold rounded-full border-2 border-blue-700/30"
-                            >
-                                {genre}
-                            </span>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            {/* Image Categories */}
-            {totalImages > 0 && (
-                <div className="bg-slate-800/30 border-2 border-slate-700/50 rounded-2xl p-8">
-                    <h2 className="text-3xl font-bold text-white mb-6 flex items-center gap-3">
-                        <span>🖼️</span>
-                        Image Assets
-                    </h2>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        {imagesByCategory.maps > 0 && (
-                            <div className="bg-slate-700/30 rounded-xl p-6">
-                                <div className="text-3xl mb-2">🗺️</div>
-                                <div className="text-white text-3xl font-bold mb-1">{imagesByCategory.maps}</div>
-                                <div className="text-slate-300 text-base">Maps</div>
-                            </div>
-                        )}
-                        {imagesByCategory.tokens > 0 && (
-                            <div className="bg-slate-700/30 rounded-xl p-6">
-                                <div className="text-3xl mb-2">👾</div>
-                                <div className="text-white text-3xl font-bold mb-1">{imagesByCategory.tokens}</div>
-                                <div className="text-slate-300 text-base">Tokens</div>
-                            </div>
-                        )}
-                        {imagesByCategory.handouts > 0 && (
-                            <div className="bg-slate-700/30 rounded-xl p-6">
-                                <div className="text-3xl mb-2">📄</div>
-                                <div className="text-white text-3xl font-bold mb-1">{imagesByCategory.handouts}</div>
-                                <div className="text-slate-300 text-base">Handouts</div>
-                            </div>
-                        )}
-                        {imagesByCategory.other > 0 && (
-                            <div className="bg-slate-700/30 rounded-xl p-6">
-                                <div className="text-3xl mb-2">🖼️</div>
-                                <div className="text-white text-3xl font-bold mb-1">{imagesByCategory.other}</div>
-                                <div className="text-slate-300 text-base">Other</div>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* Games List */}
-            <div className="bg-slate-800/30 border-2 border-slate-700/50 rounded-2xl p-8">
-                <h2 className="text-3xl font-bold text-white mb-6 flex items-center gap-3">
-                    <span>🎲</span>
-                    All Games
-                </h2>
+            {/* Filter Pills */}
+            {(allGenres.size > 0 || allMoods.size > 0) && (
                 <div className="space-y-4">
-                    {publisherGames.map((game, idx) => (
-                        <div
-                            key={`${game.game}-${idx}`}
-                            className="bg-slate-700/20 hover:bg-slate-700/40 rounded-xl p-6 transition-colors"
-                        >
-                            <div className="flex items-start justify-between mb-4">
-                                <div className="flex-1">
-                                    <h3 className="text-2xl font-bold text-white mb-2">{game.game}</h3>
-                                    <div className="flex flex-wrap gap-2 mb-3">
-                                        {game.genres.map(genre => (
-                                            <span
-                                                key={genre}
-                                                className="px-4 py-2 bg-blue-900/50 text-blue-200 text-sm font-bold rounded-full border border-blue-700/30"
-                                            >
-                                                {genre}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="flex gap-3">
-                                    {game.battle_ready && (
-                                        <span className="text-4xl" title="Battle Ready">⚔️</span>
-                                    )}
-                                    {game.vtt_ready && (
-                                        <span className="text-4xl" title="VTT Ready">🗺️</span>
-                                    )}
-                                </div>
-                            </div>
+                    <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap gap-2">
+                            {/* Genres */}
+                            {Array.from(allGenres).map(genre => (
+                                <button
+                                    key={genre}
+                                    onClick={() => toggleGenreFilter(genre)}
+                                    className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
+                                        selectedGenres.includes(genre)
+                                            ? theme === 'dark'
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-blue-500 text-white'
+                                            : theme === 'dark'
+                                                ? 'bg-blue-900/50 text-blue-300 border border-blue-700/50 hover:bg-blue-800/50'
+                                                : 'bg-blue-100 text-blue-700 border border-blue-200 hover:bg-blue-200'
+                                    }`}
+                                >
+                                    {genre}
+                                </button>
+                            ))}
                             
-                            <div className="grid grid-cols-3 gap-6 text-base">
-                                <div>
-                                    <div className="text-slate-400 mb-1">PDFs</div>
-                                    <div className="text-white font-bold text-xl">{game.pdf_count}</div>
-                                </div>
-                                <div>
-                                    <div className="text-slate-400 mb-1">Pages</div>
-                                    <div className="text-white font-bold text-xl">{game.total_pages || 0}</div>
-                                </div>
-                                <div>
-                                    <div className="text-slate-400 mb-1">Images</div>
-                                    <div className="text-white font-bold text-xl">{game.image_count}</div>
-                                </div>
-                            </div>
+                            {/* Moods */}
+                            {Array.from(allMoods).map(mood => (
+                                <button
+                                    key={mood}
+                                    onClick={() => toggleMoodFilter(mood)}
+                                    className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
+                                        selectedMoods.includes(mood)
+                                            ? theme === 'dark'
+                                                ? 'bg-purple-600 text-white'
+                                                : 'bg-purple-500 text-white'
+                                            : theme === 'dark'
+                                                ? 'bg-purple-900/50 text-purple-300 border border-purple-700/50 hover:bg-purple-800/50'
+                                                : 'bg-purple-100 text-purple-700 border border-purple-200 hover:bg-purple-200'
+                                    }`}
+                                >
+                                    {mood}
+                                </button>
+                            ))}
                         </div>
+                        {(selectedGenres.length > 0 || selectedMoods.length > 0) && (
+                            <button
+                                onClick={clearFilters}
+                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                    theme === 'dark'
+                                        ? 'bg-red-700 text-white hover:bg-red-800'
+                                        : 'bg-red-100 text-red-700 hover:bg-red-200'
+                                }`}
+                            >
+                                Clear All
+                            </button>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Sorting and Controls */}
+            <div className={`flex gap-3 items-center justify-between p-4 rounded-xl ${
+                theme === 'dark' ? 'bg-slate-800/30' : 'bg-slate-100'
+            }`}>
+                <div className="flex gap-3 items-center">
+                    <span className={`font-semibold text-lg ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
+                        Sort by:
+                    </span>
+                    {(['name', 'pdfs', 'pages'] as const).map((sort) => (
+                        <button
+                            key={sort}
+                            onClick={() => setSortBy(sort)}
+                            className={`
+                                px-6 py-3 rounded-lg font-semibold transition-all text-base
+                                ${sortBy === sort
+                                    ? 'bg-blue-600 text-white shadow-lg'
+                                    : theme === 'dark'
+                                        ? 'bg-slate-700/50 text-slate-300 hover:bg-slate-700 hover:text-white'
+                                        : 'bg-white text-slate-700 hover:bg-slate-200 hover:text-slate-900'
+                                }
+                            `}
+                        >
+                            {sort.charAt(0).toUpperCase() + sort.slice(1)}
+                        </button>
                     ))}
                 </div>
+                
+                <div className="flex gap-4 items-center">
+                    {/* Preview Toggle */}
+                    <div className="flex items-center gap-2">
+                        <span className={`text-sm font-medium ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
+                            Preview
+                        </span>
+                        <button
+                            onClick={() => setShowPreviewText(!showPreviewText)}
+                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                                showPreviewText
+                                    ? theme === 'dark' ? 'bg-green-600' : 'bg-green-500'
+                                    : theme === 'dark' ? 'bg-slate-600' : 'bg-slate-300'
+                            }`}
+                        >
+                            <span
+                                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                    showPreviewText ? 'translate-x-6' : 'translate-x-1'
+                                }`}
+                            />
+                        </button>
+                    </div>
+                    
+                    {/* View Toggle Icons */}
+                    <div className="flex gap-1">
+                        <button
+                            onClick={() => setView('list')}
+                            className={`p-2 rounded-lg transition-colors ${
+                                view === 'list'
+                                    ? theme === 'dark'
+                                        ? 'bg-blue-600 text-white'
+                                        : 'bg-blue-500 text-white'
+                                    : theme === 'dark'
+                                        ? 'text-slate-400 hover:text-white hover:bg-slate-700'
+                                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
+                            }`}
+                        >
+                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
+                            </svg>
+                        </button>
+                        <button
+                            onClick={() => setView('grid')}
+                            className={`p-2 rounded-lg transition-colors ${
+                                view === 'grid'
+                                    ? theme === 'dark'
+                                        ? 'bg-blue-600 text-white'
+                                        : 'bg-blue-500 text-white'
+                                    : theme === 'dark'
+                                        ? 'text-slate-400 hover:text-white hover:bg-slate-700'
+                                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
+                            }`}
+                        >
+                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
             </div>
+
+            {/* Games Content - List or Grid */}
+            {view === 'list' ? (
+                <div className={`border-2 rounded-2xl overflow-hidden ${
+                    theme === 'dark'
+                        ? 'bg-slate-800/30 border-slate-700/50'
+                        : 'bg-white border-slate-200'
+                }`}>
+                    <table className="w-full">
+                        <thead className={theme === 'dark' ? 'bg-slate-800/80' : 'bg-slate-50'}>
+                            <tr>
+                                <th className={`text-left px-8 py-5 text-base font-bold uppercase tracking-wide ${
+                                    theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
+                                }`}>
+                                    Games
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody className={`divide-y ${theme === 'dark' ? 'divide-slate-700/30' : 'divide-slate-200'}`}>
+                            {sortedGames.map((game, idx) => (
+                                <tr
+                                    key={`${game.game}-${idx}`}
+                                    onClick={() => handleGameClick(game)}
+                                    className={`transition-colors group cursor-pointer ${
+                                        theme === 'dark' ? 'hover:bg-slate-700/20' : 'hover:bg-slate-50'
+                                    }`}
+                                >
+                                    <td className="px-8 py-6">
+                                        <div className="space-y-3">
+                                            {/* Row 1: Game Name */}
+                                            <div className="flex items-center gap-4">
+                                                <div className={`font-bold text-2xl group-hover:text-blue-400 transition-colors ${
+                                                    theme === 'dark' ? 'text-white' : 'text-slate-900'
+                                                }`}>
+                                                    {game.game}
+                                                </div>
+                                            </div>
+
+                                            {/* Row 2: Stats */}
+                                            <div className="flex items-center gap-6">
+                                                <div className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                                    {game.pdf_count} PDFs
+                                                </div>
+                                                <div className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                                    {game.total_pages || 0} pages
+                                                </div>
+                                                <div className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                                                    {game.image_count} images
+                                                </div>
+                                                <div className="flex gap-2">
+                                                    {game.battle_ready && (
+                                                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                            theme === 'dark'
+                                                                ? 'bg-green-900/50 text-green-300'
+                                                                : 'bg-green-100 text-green-700'
+                                                        }`}>
+                                                            Battle Ready
+                                                        </span>
+                                                    )}
+                                                    {game.vtt_ready && (
+                                                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                            theme === 'dark'
+                                                                ? 'bg-purple-900/50 text-purple-300'
+                                                                : 'bg-purple-100 text-purple-700'
+                                                        }`}>
+                                                            VTT Ready
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* Row 3: Genre Pills */}
+                                            <div className="flex flex-wrap gap-2">
+                                                {game.genres.map((genre, genreIdx) => (
+                                                    <span
+                                                        key={genreIdx}
+                                                        className={`px-2 py-1 rounded-full text-sm font-medium ${
+                                                            theme === 'dark'
+                                                                ? 'bg-blue-900/50 text-blue-300 border border-blue-700/50'
+                                                                : 'bg-blue-100 text-blue-700 border border-blue-200'
+                                                        }`}
+                                                    >
+                                                        {genre}
+                                                    </span>
+                                                ))}
+                                            </div>
+
+                                            {/* Row 4: Preview Text */}
+                                            {showPreviewText && (
+                                                <div className={`text-sm ${
+                                                    theme === 'dark' ? 'text-slate-300' : 'text-slate-600'
+                                                }`}>
+                                                    {game.pdfs.length > 0 && game.pdfs[0].preview_text ? (
+                                                        <div className="italic line-clamp-2">
+                                                            {game.pdfs[0].preview_text}
+                                                        </div>
+                                                    ) : (
+                                                        <div className="text-slate-500 italic">
+                                                            {game.pdfs[0]?.pages ? `${game.pdfs[0].pages} pages` : 'Image-based PDF'} - No text preview available
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {sortedGames.map((game, idx) => (
+                        <GameCard
+                            key={`${game.game}-${idx}`}
+                            game={game}
+                            onClick={() => handleGameClick(game)}
+                            showPreviewText={showPreviewText}
+                        />
+                    ))}
+                </div>
+            )}
+            
+            {/* Game Detail Modal */}
+            <GameDetailModal
+                game={selectedGame}
+                isOpen={isModalOpen}
+                onClose={handleCloseModal}
+            />
         </div>
     );
 }
