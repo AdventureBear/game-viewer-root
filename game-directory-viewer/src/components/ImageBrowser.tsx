@@ -290,6 +290,7 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
 
     // Open full-screen modal
     const openImageModal = async (img: ImageWithMetadata) => {
+        console.log('Opening modal for image:', img.path);
         setSelectedImage(img);
         setIsModalOpen(true);
         // Pre-load the full image if not already loaded
@@ -485,7 +486,12 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                     <table className="w-full">
                         <thead className={theme === 'dark' ? 'bg-slate-800/80' : 'bg-slate-50'}>
                             <tr>
-                                <th className={`text-left px-8 py-5 text-base font-bold uppercase tracking-wide ${
+                                <th className={`text-left px-4 py-5 text-base font-bold uppercase tracking-wide w-32 ${
+                                    theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
+                                }`}>
+                                    Preview
+                                </th>
+                                <th className={`text-left px-4 py-5 text-base font-bold uppercase tracking-wide ${
                                     theme === 'dark' ? 'text-slate-200' : 'text-slate-700'
                                 }`}>
                                     Images
@@ -495,7 +501,7 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                         <tbody className={`divide-y ${theme === 'dark' ? 'divide-slate-700/30' : 'divide-slate-200'}`}>
                             {sortedImages.length === 0 ? (
                                 <tr>
-                                    <td className="px-8 py-12 text-center">
+                                    <td colSpan={2} className="px-8 py-12 text-center">
                                         <div className={`text-lg ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
                                             No images found matching your criteria
                                         </div>
@@ -509,36 +515,44 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                                             theme === 'dark' ? 'hover:bg-slate-700/20' : 'hover:bg-slate-50'
                                         }`}
                                     >
-                                        <td className="px-8 py-6">
-                                            <div className="space-y-4">
-                                                {/* Row 1: Image Name and Category */}
+                                        {/* Thumbnail column */}
+                                        <td className="px-4 py-6 w-32">
+                                            {showPreview ? (
+                                                <ImagePreview 
+                                                    img={img} 
+                                                    size="small" 
+                                                    onClick={() => openImageModal(img)}
+                                                />
+                                            ) : (
+                                                <div 
+                                                    className="w-24 h-24 bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                                    onClick={() => openImageModal(img)}
+                                                >
+                                                    <span className="text-2xl">{getCategoryIcon(img.category)}</span>
+                                                </div>
+                                            )}
+                                        </td>
+                                        
+                                        {/* Text content column */}
+                                        <td className="px-4 py-6">
+                                            <div className="space-y-2">
+                                                {/* Image Name and Category */}
                                                 <div className="flex items-center justify-between">
                                                     <div className={`font-bold text-xl group-hover:text-blue-400 transition-colors ${
                                                         theme === 'dark' ? 'text-white' : 'text-slate-900'
                                                     }`}>
-                                                        {img.path.split('/').pop()}
+                                                        {img.path.split('/').pop()?.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ')}
                                                     </div>
                                                     <span className={`px-3 py-1 rounded-full text-sm font-medium border ${getCategoryColor(img.category)}`}>
                                                         {img.category}
                                                     </span>
                                                 </div>
 
-                                                {/* Row 2: Game and Publisher */}
+                                                {/* Game and Publisher */}
                                                 <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
                                                     <div className="font-semibold">{img.game}</div>
                                                     <div>by {img.publisher}</div>
                                                 </div>
-
-                                                {/* Row 3: Large Image Preview (if enabled) */}
-                                                {showPreview && (
-                                                    <div className="flex justify-center">
-                                                        <ImagePreview 
-                                                            img={img} 
-                                                            size="large" 
-                                                            onClick={() => openImageModal(img)}
-                                                        />
-                                                    </div>
-                                                )}
                                             </div>
                                         </td>
                                     </tr>
@@ -563,9 +577,9 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                             
                             return (
                                 <div key={`${img.path}-${idx}`} className="space-y-2">
-                                    {/* Text above the card - left justified */}
-                                    <div className="text-left">
-                                        <div className={`font-bold text-lg ${
+                                    {/* Text above the card - left justified with fixed height */}
+                                    <div className="text-left h-16 flex flex-col justify-center">
+                                        <div className={`font-bold text-lg line-clamp-2 ${
                                             theme === 'dark' ? 'text-white' : 'text-slate-900'
                                         }`}>
                                             {nameWithoutExt}
@@ -593,7 +607,10 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                                                 />
                                             </div>
                                         ) : (
-                                            <div className="aspect-square flex items-center justify-center bg-slate-100 dark:bg-slate-700">
+                                            <div 
+                                                className="aspect-square flex items-center justify-center bg-slate-100 dark:bg-slate-700 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+                                                onClick={() => openImageModal(img)}
+                                            >
                                                 <span className="text-4xl">{getCategoryIcon(img.category)}</span>
                                             </div>
                                         )}
@@ -607,7 +624,7 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
 
             {/* Full-screen Image Modal */}
             {isModalOpen && selectedImage && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent" onClick={closeImageModal}>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={closeImageModal}>
                     <div className="relative bg-white rounded-lg shadow-2xl max-w-6xl max-h-[95vh] p-6" onClick={(e) => e.stopPropagation()}>
                         {/* Close button */}
                         <button
@@ -640,25 +657,11 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                                             alt={selectedImage.path.split('/').pop()}
                                             className="max-w-full max-h-[80vh] w-auto h-auto object-contain cursor-pointer hover:opacity-90 transition-opacity"
                                             onClick={() => {
-                                                // Open image in new browser window at full size
-                                                const newWindow = window.open('', '_blank');
-                                                if (newWindow) {
-                                                    newWindow.document.write(`
-                                                        <html>
-                                                            <head>
-                                                                <title>${selectedImage.path.split('/').pop()}</title>
-                                                                <style>
-                                                                    body { margin: 0; padding: 20px; background: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-                                                                    img { max-width: 100%; max-height: 100vh; object-fit: contain; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 8px; }
-                                                                </style>
-                                                            </head>
-                                                            <body>
-                                                                <img src="${imageUrl}" alt="${selectedImage.path.split('/').pop()}" />
-                                                            </body>
-                                                        </html>
-                                                    `);
-                                                    newWindow.document.close();
-                                                }
+                                                // Open the actual file in a new browser window
+                                                const basePath = '/Users/suzanne2022/Documents/Personal/Gaming';
+                                                const fullPath = `${basePath}/${selectedImage.path}`;
+                                                const fileUrl = `http://localhost:3001/gaming/${selectedImage.path}`;
+                                                window.open(fileUrl, '_blank');
                                             }}
                                             title="Click to open full size in new window"
                                         />
