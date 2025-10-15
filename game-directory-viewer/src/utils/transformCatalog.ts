@@ -11,6 +11,7 @@ export function flattenGameLibrary(catalog: GameCatalog): FlatGame[] {
             // Flatten images from categorized structure to simple array
             const flatImages: Array<{ path: string; category: string; size: string }> = [];
             
+            // First, get images from the main images object
             for (const [category, categoryData] of Object.entries(gameData.images || {})) {
                 // Handle both array and object with items
                 const items = Array.isArray(categoryData) ? categoryData : categoryData.items;
@@ -21,6 +22,27 @@ export function flattenGameLibrary(catalog: GameCatalog): FlatGame[] {
                             category: category,
                             size: img.size_human
                         });
+                    }
+                }
+            }
+            
+            // Then, get images from ZIP archives
+            if (gameData.archives) {
+                for (const archive of gameData.archives) {
+                    if (archive.contents && Array.isArray(archive.contents)) {
+                        for (const contentPath of archive.contents) {
+                            // Check if this content is an image file
+                            const extension = contentPath.split('.').pop()?.toLowerCase() || '';
+                            const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'tiff', 'tif'];
+                            if (imageExtensions.includes(extension)) {
+                                // Mark as ZIP content since it's inside an archive
+                                flatImages.push({
+                                    path: contentPath,
+                                    category: 'zip',
+                                    size: 'Unknown' // Archive contents don't have size info
+                                });
+                            }
+                        }
                     }
                 }
             }
@@ -40,6 +62,58 @@ export function flattenGameLibrary(catalog: GameCatalog): FlatGame[] {
                 images: flatImages,
                 pdfs: gameData.pdfs
             });
+        }
+    }
+    
+    // Add images from organizational_tasks.extracted_vs_archived.archives_section
+    if (catalog.organizational_tasks?.extracted_vs_archived?.archives_section) {
+        for (const archive of catalog.organizational_tasks.extracted_vs_archived.archives_section) {
+            if (archive.contents && typeof archive.contents === 'object' && 'images' in archive.contents && Array.isArray(archive.contents.images)) {
+                for (const contentPath of archive.contents.images) {
+                    // Try to find which game this belongs to based on the archive path
+                    const archiveName = archive.rel_path.split('/').pop()?.replace('.zip', '') || '';
+                    let targetGame = null;
+                    
+                    // Look for a game that might match this archive
+                    for (const game of games) {
+                        if (game.game.toLowerCase().includes(archiveName.toLowerCase()) || 
+                            archiveName.toLowerCase().includes(game.game.toLowerCase())) {
+                            targetGame = game;
+                            break;
+                        }
+                    }
+                    
+                    // If no specific game found, add to a general "Archive Contents" game
+                    if (!targetGame) {
+                        targetGame = games.find(g => g.game === 'Archive Contents');
+                        if (!targetGame) {
+                            targetGame = {
+                                game: 'Archive Contents',
+                                publisher: 'Various',
+                                genres: [],
+                                moods: [],
+                                pdf_count: 0,
+                                total_pages: 0,
+                                image_count: 0,
+                                vtt_file_count: 0,
+                                archive_count: 0,
+                                battle_ready: false,
+                                vtt_ready: false,
+                                images: [],
+                                pdfs: []
+                            };
+                            games.push(targetGame);
+                        }
+                    }
+                    
+                        // Mark as ZIP content since it's inside an archive
+                        targetGame.images.push({
+                            path: contentPath,
+                            category: 'zip',
+                            size: 'Unknown'
+                        });
+                }
+            }
         }
     }
     
