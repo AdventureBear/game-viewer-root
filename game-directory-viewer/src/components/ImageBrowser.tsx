@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { FlatGame } from '../types';
 import { useTheme } from '../hooks/useTheme.ts';
 
@@ -12,6 +12,150 @@ interface ImageWithMetadata {
     game: string;
     publisher: string;
     size_human?: string;
+}
+
+// Image preview component with auto-loading
+function ImagePreview({ 
+    img, 
+    size = 'large', 
+    onClick 
+}: { 
+    img: ImageWithMetadata; 
+    size?: 'small' | 'large' | 'card'; 
+    onClick?: () => void;
+}) {
+    const { theme } = useTheme();
+    const [imageCache, setImageCache] = useState<Map<string, string>>(new Map());
+    const [loadingImages, setLoadingImages] = useState<Set<string>>(new Set());
+
+    const loadImage = async (imagePath: string) => {
+        if (imageCache.has(imagePath)) {
+            return imageCache.get(imagePath);
+        }
+
+        if (loadingImages.has(imagePath)) {
+            return null;
+        }
+
+        setLoadingImages(prev => new Set(prev).add(imagePath));
+
+        try {
+            const imageUrl = `http://localhost:3001/gaming/${imagePath}`;
+            
+            const imgElement = new Image();
+            await new Promise((resolve, reject) => {
+                imgElement.onload = resolve;
+                imgElement.onerror = reject;
+                imgElement.src = imageUrl;
+            });
+
+            setImageCache(prev => new Map(prev).set(imagePath, imageUrl));
+            return imageUrl;
+        } catch (error) {
+            console.warn(`Failed to load image: ${imagePath}`, error);
+            return null;
+        } finally {
+            setLoadingImages(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(imagePath);
+                return newSet;
+            });
+        }
+    };
+
+    const getImagePreview = (imagePath: string) => {
+        return imageCache.get(imagePath) || null;
+    };
+
+    const isImageLoading = (imagePath: string) => {
+        return loadingImages.has(imagePath);
+    };
+
+    const getImageInfo = (imagePath: string) => {
+        const filename = imagePath.split('/').pop() || '';
+        const extension = filename.split('.').pop()?.toLowerCase() || '';
+        const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'tiff', 'tif'];
+        const isImage = imageExtensions.includes(extension);
+        
+        return {
+            filename,
+            extension,
+            isImage,
+            fullPath: `/Users/suzanne2022/Documents/Personal/Gaming/${imagePath}`
+        };
+    };
+
+    const getCategoryIcon = (category: string) => {
+        switch (category) {
+            case 'maps': return '🗺️';
+            case 'tokens': return '👾';
+            case 'handouts': return '📄';
+            default: return '🖼️';
+        }
+    };
+
+    const getCategoryColor = (category: string) => {
+        switch (category) {
+            case 'maps': return theme === 'dark' ? 'bg-green-900/50 text-green-300 border-green-700/50' : 'bg-green-100 text-green-700 border-green-200';
+            case 'tokens': return theme === 'dark' ? 'bg-blue-900/50 text-blue-300 border-blue-700/50' : 'bg-blue-100 text-blue-700 border-blue-200';
+            case 'handouts': return theme === 'dark' ? 'bg-purple-900/50 text-purple-300 border-purple-700/50' : 'bg-purple-100 text-purple-700 border-purple-200';
+            default: return theme === 'dark' ? 'bg-slate-700/50 text-slate-300 border-slate-600/50' : 'bg-slate-100 text-slate-700 border-slate-200';
+        }
+    };
+
+    // Auto-load image when component mounts
+    useEffect(() => {
+        const imageInfo = getImageInfo(img.path);
+        if (imageInfo.isImage) {
+            loadImage(img.path);
+        }
+    }, [img.path]);
+
+    const imageUrl = getImagePreview(img.path);
+    const isLoading = isImageLoading(img.path);
+    const imageInfo = getImageInfo(img.path);
+    
+    const sizeClasses = size === 'large' ? 'w-40 h-40' : size === 'card' ? 'w-full h-full' : 'w-32 h-32';
+    const iconSize = size === 'large' ? 'text-4xl' : size === 'card' ? 'text-6xl' : 'text-3xl';
+    
+    if (isLoading) {
+        return (
+            <div className={`${sizeClasses} bg-slate-200 dark:bg-slate-700 ${size === 'card' ? 'rounded-none' : 'rounded-lg'} flex items-center justify-center`}>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            </div>
+        );
+    }
+    
+    if (imageUrl && imageInfo.isImage) {
+        return (
+            <img
+                src={imageUrl}
+                alt={img.path.split('/').pop()}
+                className={`${sizeClasses} object-cover ${size === 'card' ? 'rounded-none' : 'rounded-lg'} cursor-pointer hover:opacity-80 transition-opacity hover:scale-105`}
+                onClick={onClick}
+                onError={() => {
+                    setImageCache(prev => {
+                        const newCache = new Map(prev);
+                        newCache.delete(img.path);
+                        return newCache;
+                    });
+                }}
+            />
+        );
+    }
+    
+    return (
+        <button
+            onClick={onClick}
+            className={`${sizeClasses} bg-slate-200 dark:bg-slate-700 ${size === 'card' ? 'rounded-none' : 'rounded-lg'} flex flex-col items-center justify-center hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors group hover:scale-105`}
+            title={imageInfo.isImage ? `Click to view full size` : `Click to copy path: ${imageInfo.fullPath}`}
+        >
+            <span className={iconSize}>{getCategoryIcon(img.category)}</span>
+            <span className="text-sm text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300 mt-2">
+                {imageInfo.extension.toUpperCase()}
+            </span>
+        </button>
+    );
 }
 
 export function ImageBrowser({ games }: ImageBrowserProps) {
@@ -88,6 +232,8 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
 
     const [imageCache, setImageCache] = useState<Map<string, string>>(new Map());
     const [loadingImages, setLoadingImages] = useState<Set<string>>(new Set());
+    const [selectedImage, setSelectedImage] = useState<ImageWithMetadata | null>(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     const loadImage = async (imagePath: string) => {
         if (imageCache.has(imagePath)) {
@@ -133,6 +279,27 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
 
     const isImageLoading = (imagePath: string) => {
         return loadingImages.has(imagePath);
+    };
+
+    // Auto-load images when they come into view
+    const autoLoadImage = async (imagePath: string) => {
+        if (!imageCache.has(imagePath) && !loadingImages.has(imagePath)) {
+            await loadImage(imagePath);
+        }
+    };
+
+    // Open full-screen modal
+    const openImageModal = async (img: ImageWithMetadata) => {
+        setSelectedImage(img);
+        setIsModalOpen(true);
+        // Pre-load the full image if not already loaded
+        await autoLoadImage(img.path);
+    };
+
+    // Close modal
+    const closeImageModal = () => {
+        setIsModalOpen(false);
+        setSelectedImage(null);
     };
 
     const copyImagePath = async (imagePath: string) => {
@@ -343,99 +510,33 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                                         }`}
                                     >
                                         <td className="px-8 py-6">
-                                            <div className="space-y-3">
+                                            <div className="space-y-4">
                                                 {/* Row 1: Image Name and Category */}
-                                                <div className="flex items-center gap-4">
-                                                    <div className="text-2xl">{getCategoryIcon(img.category)}</div>
-                                                    <div className={`font-bold text-2xl group-hover:text-blue-400 transition-colors ${
+                                                <div className="flex items-center justify-between">
+                                                    <div className={`font-bold text-xl group-hover:text-blue-400 transition-colors ${
                                                         theme === 'dark' ? 'text-white' : 'text-slate-900'
                                                     }`}>
                                                         {img.path.split('/').pop()}
                                                     </div>
-                                                    <span className={`px-2 py-1 rounded-full text-sm font-medium border ${getCategoryColor(img.category)}`}>
+                                                    <span className={`px-3 py-1 rounded-full text-sm font-medium border ${getCategoryColor(img.category)}`}>
                                                         {img.category}
                                                     </span>
                                                 </div>
 
                                                 {/* Row 2: Game and Publisher */}
-                                                <div className="flex items-center gap-6">
-                                                    <div className={`text-lg ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                                                        {img.game}
-                                                    </div>
-                                                    <div className={`text-lg ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                                                        by {img.publisher}
-                                                    </div>
+                                                <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                                                    <div className="font-semibold">{img.game}</div>
+                                                    <div>by {img.publisher}</div>
                                                 </div>
 
-                                                {/* Row 3: File Path */}
-                                                <div className={`text-sm font-mono ${
-                                                    theme === 'dark' ? 'text-slate-500' : 'text-slate-500'
-                                                }`}>
-                                                    {img.path}
-                                                </div>
-
-                                                {/* Row 4: Image Preview (if enabled) */}
+                                                {/* Row 3: Large Image Preview (if enabled) */}
                                                 {showPreview && (
-                                                    <div className={`text-sm ${
-                                                        theme === 'dark' ? 'text-slate-300' : 'text-slate-600'
-                                                    }`}>
-                                                        <div className="flex items-center gap-4">
-                                                            <div className="flex-shrink-0">
-                                                                {(() => {
-                                                                    const imageUrl = getImagePreview(img.path);
-                                                                    const isLoading = isImageLoading(img.path);
-                                                                    const imageInfo = getImageInfo(img.path);
-                                                                    
-                                                                    if (isLoading) {
-                                                                        return (
-                                                                            <div className="w-16 h-16 bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center">
-                                                                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                                                                            </div>
-                                                                        );
-                                                                    }
-                                                                    
-                                                                    if (imageUrl && imageInfo.isImage) {
-                                                                        return (
-                                                                            <img
-                                                                                src={imageUrl}
-                                                                                alt={img.path.split('/').pop()}
-                                                                                className="w-16 h-16 object-cover rounded-lg border border-slate-300 dark:border-slate-600 cursor-pointer hover:opacity-80 transition-opacity"
-                                                                                onClick={() => loadImage(img.path)}
-                                                                                onError={() => {
-                                                                                    // Remove from cache if it fails to load
-                                                                                    setImageCache(prev => {
-                                                                                        const newCache = new Map(prev);
-                                                                                        newCache.delete(img.path);
-                                                                                        return newCache;
-                                                                                    });
-                                                                                }}
-                                                                            />
-                                                                        );
-                                                                    }
-                                                                    
-                                                                    return (
-                                                                        <button
-                                                                            onClick={() => imageInfo.isImage ? loadImage(img.path) : copyImagePath(img.path)}
-                                                                            className="w-16 h-16 bg-slate-200 dark:bg-slate-700 rounded-lg flex flex-col items-center justify-center hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors group"
-                                                                            title={imageInfo.isImage ? `Click to load preview` : `Click to copy path: ${imageInfo.fullPath}`}
-                                                                        >
-                                                                            <span className="text-2xl">{getCategoryIcon(img.category)}</span>
-                                                                            <span className="text-xs text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300">
-                                                                                {imageInfo.extension.toUpperCase()}
-                                                                            </span>
-                                                                        </button>
-                                                                    );
-                                                                })()}
-                                                            </div>
-                                                            <div className="flex-1">
-                                                                <div className="italic">
-                                                                    {img.size_human ? `Size: ${img.size_human}` : (getImageInfo(img.path).isImage ? 'Click to load preview' : 'Click to copy path')}
-                                                                </div>
-                                                                <div className="text-xs text-slate-500 mt-1">
-                                                                    {getImageInfo(img.path).isImage ? 'Image file' : 'File'}
-                                                                </div>
-                                                            </div>
-                                                        </div>
+                                                    <div className="flex justify-center">
+                                                        <ImagePreview 
+                                                            img={img} 
+                                                            size="large" 
+                                                            onClick={() => openImageModal(img)}
+                                                        />
                                                     </div>
                                                 )}
                                             </div>
@@ -455,115 +556,137 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                             No images found matching your criteria
                         </div>
                     ) : (
-                        sortedImages.map((img, idx) => (
-                            <div
-                                key={`${img.path}-${idx}`}
-                                className={`border rounded-xl p-6 transition-all group ${
-                                    theme === 'dark'
-                                        ? 'bg-slate-800/40 border-slate-700/50 hover:bg-slate-800/60 hover:border-slate-600'
-                                        : 'bg-white border-slate-200 hover:bg-slate-50 hover:border-blue-300'
-                                }`}
-                            >
-                                <div className="space-y-4">
-                                    {/* Image Icon and Name */}
-                                    <div className="flex items-center gap-3">
-                                        <div className="text-3xl">{getCategoryIcon(img.category)}</div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className={`font-bold text-lg group-hover:text-blue-400 transition-colors truncate ${
-                                                theme === 'dark' ? 'text-white' : 'text-slate-900'
-                                            }`}>
-                                                {img.path.split('/').pop()}
-                                            </div>
-                                            <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getCategoryColor(img.category)}`}>
-                                                {img.category}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Game and Publisher */}
-                                    <div className="space-y-1">
-                                        <div className={`font-semibold ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
-                                            {img.game}
+                        sortedImages.map((img, idx) => {
+                            // Format filename: remove extension, replace underscores and hyphens with spaces
+                            const filename = img.path.split('/').pop() || '';
+                            const nameWithoutExt = filename.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
+                            
+                            return (
+                                <div key={`${img.path}-${idx}`} className="space-y-2">
+                                    {/* Text above the card - left justified */}
+                                    <div className="text-left">
+                                        <div className={`font-bold text-lg ${
+                                            theme === 'dark' ? 'text-white' : 'text-slate-900'
+                                        }`}>
+                                            {nameWithoutExt}
                                         </div>
                                         <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                                            by {img.publisher}
+                                            <span className="font-semibold">{img.game}</span> by {img.publisher}
                                         </div>
                                     </div>
 
-                                    {/* File Path */}
-                                    <div className={`text-xs font-mono truncate ${
-                                        theme === 'dark' ? 'text-slate-500' : 'text-slate-500'
-                                    }`}>
-                                        {img.path}
-                                    </div>
-
-                                    {/* Preview Info */}
-                                    {showPreview && (
-                                        <div className={`text-sm ${
-                                            theme === 'dark' ? 'text-slate-300' : 'text-slate-600'
-                                        }`}>
-                                            <div className="flex items-center gap-3">
-                                                <div className="flex-shrink-0">
-                                                    {(() => {
-                                                        const imageUrl = getImagePreview(img.path);
-                                                        const isLoading = isImageLoading(img.path);
-                                                        const imageInfo = getImageInfo(img.path);
-                                                        
-                                                        if (isLoading) {
-                                                            return (
-                                                                <div className="w-12 h-12 bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center">
-                                                                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                                                                </div>
-                                                            );
-                                                        }
-                                                        
-                                                        if (imageUrl && imageInfo.isImage) {
-                                                            return (
-                                                                <img
-                                                                    src={imageUrl}
-                                                                    alt={img.path.split('/').pop()}
-                                                                    className="w-12 h-12 object-cover rounded-lg border border-slate-300 dark:border-slate-600 cursor-pointer hover:opacity-80 transition-opacity"
-                                                                    onClick={() => loadImage(img.path)}
-                                                                    onError={() => {
-                                                                        setImageCache(prev => {
-                                                                            const newCache = new Map(prev);
-                                                                            newCache.delete(img.path);
-                                                                            return newCache;
-                                                                        });
-                                                                    }}
-                                                                />
-                                                            );
-                                                        }
-                                                        
-                                                        return (
-                                                            <button
-                                                                onClick={() => imageInfo.isImage ? loadImage(img.path) : copyImagePath(img.path)}
-                                                                className="w-12 h-12 bg-slate-200 dark:bg-slate-700 rounded-lg flex flex-col items-center justify-center hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors group"
-                                                                title={imageInfo.isImage ? `Click to load preview` : `Click to copy path: ${imageInfo.fullPath}`}
-                                                            >
-                                                                <span className="text-lg">{getCategoryIcon(img.category)}</span>
-                                                                <span className="text-xs text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300">
-                                                                    {imageInfo.extension.toUpperCase()}
-                                                                </span>
-                                                            </button>
-                                                        );
-                                                    })()}
-                                                </div>
-                                                <div className="flex-1">
-                                                    <div className="italic">
-                                                        {img.size_human ? `Size: ${img.size_human}` : (getImageInfo(img.path).isImage ? 'Click to load preview' : 'Click to copy path')}
-                                                    </div>
-                                                    <div className="text-xs text-slate-500 mt-1">
-                                                        {getImageInfo(img.path).isImage ? 'Image file' : 'File'}
-                                                    </div>
-                                                </div>
+                                    {/* Image card - image fills the entire card with box shadow */}
+                                    <div
+                                        className={`rounded-xl overflow-hidden transition-all group cursor-pointer shadow-lg hover:shadow-xl ${
+                                            theme === 'dark'
+                                                ? 'bg-slate-800/40 hover:bg-slate-800/60'
+                                                : 'bg-white hover:bg-slate-50'
+                                        }`}
+                                        onClick={() => openImageModal(img)}
+                                    >
+                                        {showPreview ? (
+                                            <div className="aspect-square">
+                                                <ImagePreview 
+                                                    img={img} 
+                                                    size="card" 
+                                                    onClick={() => openImageModal(img)}
+                                                />
                                             </div>
-                                        </div>
-                                    )}
+                                        ) : (
+                                            <div className="aspect-square flex items-center justify-center bg-slate-100 dark:bg-slate-700">
+                                                <span className="text-4xl">{getCategoryIcon(img.category)}</span>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
-                        ))
+                            );
+                        })
                     )}
+                </div>
+            )}
+
+            {/* Full-screen Image Modal */}
+            {isModalOpen && selectedImage && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent" onClick={closeImageModal}>
+                    <div className="relative bg-white rounded-lg shadow-2xl max-w-6xl max-h-[95vh] p-6" onClick={(e) => e.stopPropagation()}>
+                        {/* Close button */}
+                        <button
+                            onClick={closeImageModal}
+                            className="absolute top-4 right-4 z-10 p-2 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors"
+                        >
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                        
+                        {/* Image - Initially fits in modal, click to open full size */}
+                        <div className="relative max-h-[80vh] overflow-auto">
+                            {(() => {
+                                const imageUrl = getImagePreview(selectedImage.path);
+                                const isLoading = isImageLoading(selectedImage.path);
+                                
+                                if (isLoading) {
+                                    return (
+                                        <div className="w-full h-96 bg-slate-100 rounded-lg flex items-center justify-center">
+                                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                                        </div>
+                                    );
+                                }
+                                
+                                if (imageUrl) {
+                                    return (
+                                        <img
+                                            src={imageUrl}
+                                            alt={selectedImage.path.split('/').pop()}
+                                            className="max-w-full max-h-[80vh] w-auto h-auto object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                                            onClick={() => {
+                                                // Open image in new browser window at full size
+                                                const newWindow = window.open('', '_blank');
+                                                if (newWindow) {
+                                                    newWindow.document.write(`
+                                                        <html>
+                                                            <head>
+                                                                <title>${selectedImage.path.split('/').pop()}</title>
+                                                                <style>
+                                                                    body { margin: 0; padding: 20px; background: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+                                                                    img { max-width: 100%; max-height: 100vh; object-fit: contain; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 8px; }
+                                                                </style>
+                                                            </head>
+                                                            <body>
+                                                                <img src="${imageUrl}" alt="${selectedImage.path.split('/').pop()}" />
+                                                            </body>
+                                                        </html>
+                                                    `);
+                                                    newWindow.document.close();
+                                                }
+                                            }}
+                                            title="Click to open full size in new window"
+                                        />
+                                    );
+                                }
+                                
+                                return (
+                                    <div className="w-full h-96 bg-slate-100 rounded-lg flex items-center justify-center">
+                                        <div className="text-center">
+                                            <div className="text-6xl mb-4">{getCategoryIcon(selectedImage.category)}</div>
+                                            <div className="text-lg text-slate-600">Image could not be loaded</div>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
+                        </div>
+                        
+                        {/* Image info */}
+                        <div className="mt-4 text-center text-slate-700">
+                            <div className="text-xl font-bold">
+                                {selectedImage.path.split('/').pop()?.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ')}
+                            </div>
+                            <div className="text-sm text-slate-600">
+                                <span className="font-semibold">{selectedImage.game}</span> by {selectedImage.publisher}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-1">{selectedImage.path}</div>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

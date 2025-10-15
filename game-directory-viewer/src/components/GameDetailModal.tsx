@@ -187,7 +187,7 @@ export function GameDetailModal({ game, isOpen, onClose }: GameDetailModalProps)
                                                 : 'bg-slate-200 text-slate-700 hover:bg-slate-300 hover:text-slate-900'
                                         }`}
                                     >
-                                        Copy Directory Path
+                                        Open Directory
                                     </button>
                                 </div>
 
