@@ -86,6 +86,85 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
         }
     };
 
+    const [imageCache, setImageCache] = useState<Map<string, string>>(new Map());
+    const [loadingImages, setLoadingImages] = useState<Set<string>>(new Set());
+
+    const loadImage = async (imagePath: string) => {
+        if (imageCache.has(imagePath)) {
+            return imageCache.get(imagePath);
+        }
+
+        if (loadingImages.has(imagePath)) {
+            return null; // Already loading
+        }
+
+        setLoadingImages(prev => new Set(prev).add(imagePath));
+
+        try {
+            // Use the Express server to serve the image
+            const imageUrl = `http://localhost:3001/gaming/${imagePath}`;
+            
+            // Test if the image loads by creating an Image object
+            const img = new Image();
+            await new Promise((resolve, reject) => {
+                img.onload = resolve;
+                img.onerror = reject;
+                img.src = imageUrl;
+            });
+
+            // Cache the successful URL
+            setImageCache(prev => new Map(prev).set(imagePath, imageUrl));
+            return imageUrl;
+        } catch (error) {
+            console.warn(`Failed to load image: ${imagePath}`, error);
+            return null;
+        } finally {
+            setLoadingImages(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(imagePath);
+                return newSet;
+            });
+        }
+    };
+
+    const getImagePreview = (imagePath: string) => {
+        return imageCache.get(imagePath) || null;
+    };
+
+    const isImageLoading = (imagePath: string) => {
+        return loadingImages.has(imagePath);
+    };
+
+    const copyImagePath = async (imagePath: string) => {
+        const basePath = '/Users/suzanne2022/Documents/Personal/Gaming';
+        const fullPath = `${basePath}/${imagePath}`;
+        
+        try {
+            // Copy path to clipboard
+            await navigator.clipboard.writeText(fullPath);
+            alert(`Image path copied to clipboard:\n${fullPath}\n\nYou can paste this into Finder to open the image.`);
+        } catch (err) {
+            // Fallback: show the path in an alert
+            alert(`Image path:\n${fullPath}\n\nCopy this path and paste this into Finder to open the image.`);
+        }
+    };
+
+    const getImageInfo = (imagePath: string) => {
+        const filename = imagePath.split('/').pop() || '';
+        const extension = filename.split('.').pop()?.toLowerCase() || '';
+        
+        // Determine if it's likely an image based on extension
+        const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'tiff', 'tif'];
+        const isImage = imageExtensions.includes(extension);
+        
+        return {
+            filename,
+            extension,
+            isImage,
+            fullPath: `/Users/suzanne2022/Documents/Personal/Gaming/${imagePath}`
+        };
+    };
+
     return (
         <div className="space-y-8">
             {/* Header */}
@@ -155,7 +234,7 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                             key={sort}
                             onClick={() => setSortBy(sort)}
                             className={`
-                                px-6 py-3 rounded-lg font-semibold transition-all text-base
+                                px-4 py-2 rounded-lg font-medium transition-all text-sm
                                 ${sortBy === sort
                                     ? 'bg-blue-600 text-white shadow-lg'
                                     : theme === 'dark'
@@ -195,7 +274,7 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                     <div className="flex gap-1">
                         <button
                             onClick={() => setView('list')}
-                            className={`p-2 rounded-lg transition-colors ${
+                            className={`px-4 py-2 rounded-lg transition-colors flex items-center justify-center ${
                                 view === 'list'
                                     ? theme === 'dark'
                                         ? 'bg-blue-600 text-white'
@@ -205,13 +284,13 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
                             }`}
                         >
-                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                 <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
                             </svg>
                         </button>
                         <button
                             onClick={() => setView('grid')}
-                            className={`p-2 rounded-lg transition-colors ${
+                            className={`px-4 py-2 rounded-lg transition-colors flex items-center justify-center ${
                                 view === 'grid'
                                     ? theme === 'dark'
                                         ? 'bg-blue-600 text-white'
@@ -221,7 +300,7 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
                             }`}
                         >
-                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                             </svg>
                         </button>
@@ -300,8 +379,62 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                                                     <div className={`text-sm ${
                                                         theme === 'dark' ? 'text-slate-300' : 'text-slate-600'
                                                     }`}>
-                                                        <div className="italic">
-                                                            {img.size_human ? `Size: ${img.size_human}` : 'Image file - Preview not available'}
+                                                        <div className="flex items-center gap-4">
+                                                            <div className="flex-shrink-0">
+                                                                {(() => {
+                                                                    const imageUrl = getImagePreview(img.path);
+                                                                    const isLoading = isImageLoading(img.path);
+                                                                    const imageInfo = getImageInfo(img.path);
+                                                                    
+                                                                    if (isLoading) {
+                                                                        return (
+                                                                            <div className="w-16 h-16 bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center">
+                                                                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                                                                            </div>
+                                                                        );
+                                                                    }
+                                                                    
+                                                                    if (imageUrl && imageInfo.isImage) {
+                                                                        return (
+                                                                            <img
+                                                                                src={imageUrl}
+                                                                                alt={img.path.split('/').pop()}
+                                                                                className="w-16 h-16 object-cover rounded-lg border border-slate-300 dark:border-slate-600 cursor-pointer hover:opacity-80 transition-opacity"
+                                                                                onClick={() => loadImage(img.path)}
+                                                                                onError={() => {
+                                                                                    // Remove from cache if it fails to load
+                                                                                    setImageCache(prev => {
+                                                                                        const newCache = new Map(prev);
+                                                                                        newCache.delete(img.path);
+                                                                                        return newCache;
+                                                                                    });
+                                                                                }}
+                                                                            />
+                                                                        );
+                                                                    }
+                                                                    
+                                                                    return (
+                                                                        <button
+                                                                            onClick={() => imageInfo.isImage ? loadImage(img.path) : copyImagePath(img.path)}
+                                                                            className="w-16 h-16 bg-slate-200 dark:bg-slate-700 rounded-lg flex flex-col items-center justify-center hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors group"
+                                                                            title={imageInfo.isImage ? `Click to load preview` : `Click to copy path: ${imageInfo.fullPath}`}
+                                                                        >
+                                                                            <span className="text-2xl">{getCategoryIcon(img.category)}</span>
+                                                                            <span className="text-xs text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300">
+                                                                                {imageInfo.extension.toUpperCase()}
+                                                                            </span>
+                                                                        </button>
+                                                                    );
+                                                                })()}
+                                                            </div>
+                                                            <div className="flex-1">
+                                                                <div className="italic">
+                                                                    {img.size_human ? `Size: ${img.size_human}` : (getImageInfo(img.path).isImage ? 'Click to load preview' : 'Click to copy path')}
+                                                                </div>
+                                                                <div className="text-xs text-slate-500 mt-1">
+                                                                    {getImageInfo(img.path).isImage ? 'Image file' : 'File'}
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 )}
@@ -369,8 +502,61 @@ export function ImageBrowser({ games }: ImageBrowserProps) {
                                         <div className={`text-sm ${
                                             theme === 'dark' ? 'text-slate-300' : 'text-slate-600'
                                         }`}>
-                                            <div className="italic">
-                                                {img.size_human ? `Size: ${img.size_human}` : 'Image file - Preview not available'}
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex-shrink-0">
+                                                    {(() => {
+                                                        const imageUrl = getImagePreview(img.path);
+                                                        const isLoading = isImageLoading(img.path);
+                                                        const imageInfo = getImageInfo(img.path);
+                                                        
+                                                        if (isLoading) {
+                                                            return (
+                                                                <div className="w-12 h-12 bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center">
+                                                                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                                                                </div>
+                                                            );
+                                                        }
+                                                        
+                                                        if (imageUrl && imageInfo.isImage) {
+                                                            return (
+                                                                <img
+                                                                    src={imageUrl}
+                                                                    alt={img.path.split('/').pop()}
+                                                                    className="w-12 h-12 object-cover rounded-lg border border-slate-300 dark:border-slate-600 cursor-pointer hover:opacity-80 transition-opacity"
+                                                                    onClick={() => loadImage(img.path)}
+                                                                    onError={() => {
+                                                                        setImageCache(prev => {
+                                                                            const newCache = new Map(prev);
+                                                                            newCache.delete(img.path);
+                                                                            return newCache;
+                                                                        });
+                                                                    }}
+                                                                />
+                                                            );
+                                                        }
+                                                        
+                                                        return (
+                                                            <button
+                                                                onClick={() => imageInfo.isImage ? loadImage(img.path) : copyImagePath(img.path)}
+                                                                className="w-12 h-12 bg-slate-200 dark:bg-slate-700 rounded-lg flex flex-col items-center justify-center hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors group"
+                                                                title={imageInfo.isImage ? `Click to load preview` : `Click to copy path: ${imageInfo.fullPath}`}
+                                                            >
+                                                                <span className="text-lg">{getCategoryIcon(img.category)}</span>
+                                                                <span className="text-xs text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300">
+                                                                    {imageInfo.extension.toUpperCase()}
+                                                                </span>
+                                                            </button>
+                                                        );
+                                                    })()}
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="italic">
+                                                        {img.size_human ? `Size: ${img.size_human}` : (getImageInfo(img.path).isImage ? 'Click to load preview' : 'Click to copy path')}
+                                                    </div>
+                                                    <div className="text-xs text-slate-500 mt-1">
+                                                        {getImageInfo(img.path).isImage ? 'Image file' : 'File'}
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     )}

@@ -149,13 +149,37 @@ export function GameDetailModal({ game, isOpen, onClose }: GameDetailModalProps)
                                 {/* Go to Directory Button */}
                                 <div className="mt-3">
                                     <button
-                                        onClick={() => {
+                                        onClick={async () => {
                                             // Extract directory path from rel_path and add base path
                                             const basePath = '/Users/suzanne2022/Documents/Personal/Gaming';
                                             const dirPath = pdf.rel_path.substring(0, pdf.rel_path.lastIndexOf('/'));
                                             const fullPath = `${basePath}/${dirPath}`;
-                                            // Open directory in file explorer
-                                            window.open(`file://${fullPath}`, '_blank');
+                                            
+                                            try {
+                                                // Try to use the system's open command through a simple API
+                                                const response = await fetch('/api/open-directory', {
+                                                    method: 'POST',
+                                                    headers: {
+                                                        'Content-Type': 'application/json',
+                                                    },
+                                                    body: JSON.stringify({ path: fullPath })
+                                                });
+                                                
+                                                if (response.ok) {
+                                                    // Success - directory should be opening
+                                                    return;
+                                                }
+                                            } catch (error) {
+                                                console.log('API method failed, trying clipboard fallback');
+                                            }
+                                            
+                                            // Fallback: Copy to clipboard
+                                            try {
+                                                await navigator.clipboard.writeText(fullPath);
+                                                alert(`Directory path copied to clipboard:\n${fullPath}\n\nPaste this into Finder's Go > Go to Folder menu.`);
+                                            } catch (err) {
+                                                alert(`Directory path:\n${fullPath}\n\nCopy this path and use Finder's Go > Go to Folder menu.`);
+                                            }
                                         }}
                                         className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                                             theme === 'dark'
@@ -163,7 +187,7 @@ export function GameDetailModal({ game, isOpen, onClose }: GameDetailModalProps)
                                                 : 'bg-slate-200 text-slate-700 hover:bg-slate-300 hover:text-slate-900'
                                         }`}
                                     >
-                                        Go to Directory
+                                        Copy Directory Path
                                     </button>
                                 </div>
 

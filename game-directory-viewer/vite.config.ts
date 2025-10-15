@@ -10,4 +10,16 @@ export default defineConfig({
       plugins: [tailwindcss],
     },
   },
+  server: {
+    fs: {
+      // Allow serving files from the gaming directory
+      allow: ['..', '/Users/suzanne2022/Documents/Personal/Gaming']
+    }
+  },
+  // Add alias for the gaming directory
+  resolve: {
+    alias: {
+      '@gaming': '/Users/suzanne2022/Documents/Personal/Gaming'
+    }
+  }
 })

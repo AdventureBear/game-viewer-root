@@ -104,7 +104,7 @@ export function PublishersView({ flatGames, catalog, onNavigate }: PublishersVie
                             key={sort}
                             onClick={() => setSortBy(sort)}
                             className={`
-                                px-6 py-3 rounded-lg font-semibold transition-all text-base
+                                px-4 py-2 rounded-lg font-medium transition-all text-sm
                                 ${sortBy === sort
                                     ? 'bg-blue-600 text-white shadow-lg'
                                     : theme === 'dark'
@@ -122,7 +122,7 @@ export function PublishersView({ flatGames, catalog, onNavigate }: PublishersVie
                 <div className="flex gap-1">
                     <button
                         onClick={() => setView('list')}
-                        className={`p-2 rounded-lg transition-colors ${
+                        className={`px-4 py-2 rounded-lg transition-colors flex items-center justify-center ${
                             view === 'list'
                                 ? theme === 'dark'
                                     ? 'bg-blue-600 text-white'
@@ -132,13 +132,13 @@ export function PublishersView({ flatGames, catalog, onNavigate }: PublishersVie
                                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
                         }`}
                     >
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
                         </svg>
                     </button>
                     <button
                         onClick={() => setView('grid')}
-                        className={`p-2 rounded-lg transition-colors ${
+                        className={`px-4 py-2 rounded-lg transition-colors flex items-center justify-center ${
                             view === 'grid'
                                 ? theme === 'dark'
                                     ? 'bg-blue-600 text-white'
@@ -148,7 +148,7 @@ export function PublishersView({ flatGames, catalog, onNavigate }: PublishersVie
                                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
                         }`}
                     >
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                         </svg>
                     </button>
